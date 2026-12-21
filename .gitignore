@@ -1,0 +1,38 @@
+# OS / editors / local tooling
+.DS_Store
+._*
+.idea/
+.vscode/
+.claude/
+
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# Secrets
+.env
+.env.*
+kaggle.json
+*.pem
+
+# Experiment output, archives, datasets and weights (see each course README)
+wandb/
+*.tar
+*.tar.gz
+*.zip
+*.hdf5
+*.h5
+*.mat
+*.pth
+*.pt
+*.ckpt
+
+# Small trained weights that are part of the published homework
+!2024-fall/18763-ai-systems-toolchains/hw6/best_model.pth
+!2025-spring/24788-intro-deep-learning/hw1/*.pth
+!2025-spring/24788-intro-deep-learning/hw2/state_dict.pth
+!2025-spring/24788-intro-deep-learning/hw5/state_dict.pt
+!2025-spring/24788-intro-deep-learning/hw6/state_dict.pt

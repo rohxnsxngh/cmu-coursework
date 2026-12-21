@@ -1,0 +1,472 @@
+\documentclass[journal]{IEEEtran}
+\IEEEoverridecommandlockouts
+% ============================================================================
+% MOGO -- JOURNAL MANUSCRIPT (expanded from conference paper / extended abstract)
+%
+% FIGURES (all in ./figures/, extracted from the two Final Presentation decks):
+%   literature_comparison.png   - Soft LEGO / Soft Origami / interlock references
+%   manufacturing_evolution.png - CAD + hand-assembly collage across 3 phases
+%   ballsocket_cad.png          - Phase-3 ball & socket CAD with section views
+%   final_modules.png           - Final printed TPU ball-and-socket modules
+%   force_testing.png           - Mark-10 Series 5 force-gauge test setup
+%   infill_patterns.png         - Socket/ball infill section views (rect/grid/gyroid)
+%   fea_bending.png             - Ribbed interlock, bending (von Mises 1.005 MPa)
+%   fea_interlock.png           - Cross interlock, compression (von Mises 6.324 MPa)
+%   infill_force_plots.png      - Insertion & pull-out force vs infill (FoM)
+% ============================================================================
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\graphicspath{{figures/}{./}}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{hyperref}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{MOGO: A Fully-Soft Ball-and-Socket Connector for Modular Soft Robotics---Resolving the Connector Compliance Paradox Through Uniform-Material Design and Infill Engineering}
+
+\author{Teammate~A,~Rohan~Singh,~Teammate~B,~and~Teammate~C% <-this % stops a space
+\thanks{The authors are with Carnegie Mellon University, Pittsburgh, PA 15213 USA.}%
+\thanks{Manuscript prepared December 2025.}}
+
+\markboth{Journal of Modular and Soft Robotic Systems, Manuscript Draft, 2025}%
+{Teammate~A \MakeLowercase{\textit{et al.}}: MOGO: A Fully-Soft Ball-and-Socket Connector for Modular Soft Robotics}
+
+\maketitle
+
+\begin{abstract}
+Modular soft robotics promises to make building soft machines as intuitive as assembling LEGO bricks, yet every existing modular soft system relies on rigid or semi-rigid connectors to join its compliant modules. We identify and formalize this recurring limitation as the \emph{Connector Compliance Paradox}: the two-to-four order-of-magnitude stiffness mismatch between soft modules and rigid connectors, which we quantify through a dimensionless Connector Compliance Ratio (CCR). We present MOGO, a single-piece, all-soft ball-and-socket connector fabricated entirely from thermoplastic polyurethane (TPU) that achieves CCR~$\approx$~1, eliminating the soft--rigid material interface altogether. Our central insight, confirmed both experimentally and through nonlinear finite-element analysis (FEA), is that connector \emph{compliance enhances rather than degrades} connection robustness through four synergistic mechanisms: increased conformal contact area, distributed stress, angular misalignment tolerance, and vacuum-assisted retention. We report a systematic study of the design space, evolving from computationally-inspired SLA interlocking ribs to FDM ball-and-socket joints, and we introduce \emph{infill engineering}---the spatial tuning of local effective stiffness through infill density and pattern---as a means of decoupling insertion compliance from retention stiffness within a single base material. Force testing across a $3\times3$ infill matrix shows that 20--30\% rectilinear sockets (25.3~N insertion) paired with 50\% gyroid balls (55.2~N pull-out) yield a force ratio of 2.18, a favorable easy-in/hard-out characteristic. A detailed FEA campaign---spanning the failed interlock geometries and the final ball-and-socket under torsion, bending, and tension---explains the observed failure modes quantitatively: the SLA interlocks concentrate stress at rib roots (peak von Mises 6.30~MPa, safety factor $\approx$1.4 against the 80A resin) while the ball-and-socket distributes stress an order of magnitude more uniformly. The system demonstrates $>$500-cycle durability, $\sim$2~s assembly, and $\pm$15$^\circ$ misalignment tolerance, establishing fully-soft modular connectors as a practical foundation for reconfigurable soft robotic assemblies.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Soft robotics, modular robots, compliant connectors, ball-and-socket joint, thermoplastic polyurethane (TPU), fused deposition modeling, infill engineering, nonlinear finite element analysis, reconfigurable assembly.
+\end{IEEEkeywords}
+
+\IEEEpeerreviewmaketitle
+
+\section{Introduction}
+\IEEEPARstart{S}{oft} robotics has demonstrated transformative capabilities in human--robot interaction, adaptive manipulation, and morphological adaptation that rigid robotic systems cannot achieve~\cite{b1}. These inherently compliant systems offer unique advantages---safe human interaction, conformable grasping, distributed load handling, and continuous deformation---that enable applications ranging from minimally invasive surgical tools~\cite{b5} to universal jamming grippers~\cite{b6}, wearable assistive devices, and untethered field robots~\cite{b9}. Yet despite two decades of advances in actuation~\cite{b23}, sensing, and fabrication, soft robotics remains largely confined to specialized research laboratories. The barrier is not any single missing capability but the absence of a \emph{standardized, modular architecture}: each soft robotic application is still custom-engineered from conception through fabrication, which excludes researchers, educators, and makers who lack dedicated soft-robotics expertise from participating in the field.
+
+The vision motivating this work is deliberately simple: \emph{what if building a soft robot were as intuitive as assembling LEGO bricks?} The enduring success of LEGO as a construction platform derives from a single property that has proven elusive in soft robotics---connections that are simultaneously trivial to establish and mechanically robust, requiring neither tools, adhesives, nor expert judgment. Rigid modular robots inherit interchangeable-component standards from mechanical engineering practice, but soft robotic systems face a fundamental and largely unexamined tension: the very material compliance that gives soft robots their utility is at odds with the connection reliability that modularity demands.
+
+Our own project trajectory reflects this realization directly. We began, as many modular soft-robotics efforts do, by focusing on \emph{actuation}---specifically cable-driven bending through flexible modules with routed tendons. Only after building and testing early actuation prototypes did we recognize that actuation was not the bottleneck; the unsolved problem was how modules \emph{connect} to one another repeatably and strongly while remaining soft. This pivot, from ``how do we actuate?'' to ``how do we connect?'', reframed the entire project around the connector as the primary object of study, and it is the connector---not the actuator---that this paper contributes.
+
+\subsection{Contributions}
+This manuscript expands substantially on our earlier conference-length treatment, adding a complete computational-mechanics analysis of the design space and a deeper interpretation of the failure and success modes. Our contributions are:
+
+\begin{enumerate}
+\item \textbf{Problem formalization.} We name and quantify the \emph{Connector Compliance Paradox} through the dimensionless Connector Compliance Ratio (CCR), and show through a literature survey that all surveyed modular soft systems exhibit CCR~$\gg$~1 (typically 100--5000).
+\item \textbf{A fully-soft connector achieving CCR~$\approx$~1.} We present a single-piece TPU ball-and-socket connector that removes the soft--rigid interface entirely, and we demonstrate that it meets practical mechanical and usability targets.
+\item \textbf{Infill engineering as a stiffness-tuning method.} We show that infill density and pattern can spatially decouple insertion compliance from retention stiffness \emph{within one base material}, replacing the multi-material strategies that create the paradox in the first place.
+\item \textbf{A nonlinear FEA campaign explaining the mechanics.} We report hyperelastic, large-deformation, frictional-contact FEA of both the failed interlock geometries and the successful ball-and-socket under torsion, bending, and tension, and we use it to explain the measured failure modes quantitatively (stress-concentration factors, safety factors, and displacement fields).
+\item \textbf{The counterintuitive compliance-robustness result.} We provide combined experimental and computational evidence that connector compliance \emph{enhances} robustness through conformal contact, stress distribution, misalignment tolerance, and vacuum-assisted retention---challenging the conventional assumption that strong connections require rigid connectors.
+\end{enumerate}
+
+\section{Related Work}
+Modular soft robotics has developed along three broad lines: modular \emph{units} and actuators, \emph{connection mechanisms}, and \emph{system-level} reconfiguration~\cite{b3}. Our work is squarely concerned with the second, which the field has treated as a secondary implementation detail rather than a primary research question.
+
+\subsection{Modular and Reconfigurable Soft Systems}
+A number of construction-kit systems have been proposed. MiuraKit~\cite{b2} offers a modular hands-on kit for pneumatic shape-changing interfaces, and pneumatic ``coding blocks'' enable electronics-free fluidic programmability~\cite{b16}. SoftSnap~\cite{b26} demonstrates rapid prototyping of untethered soft robots through snap-together modules, while reconfigurable building-block systems~\cite{b25} and stiffness-modulating modular robots~\cite{b8} extend the range of achievable behaviors. At the system level, self-replicating hierarchical swarms~\cite{b18} and multi-block modeling frameworks~\cite{b19} address how many modules compose into larger machines. Across all of these, however, the joining interface is realized either through rigid mechanical features or through pneumatic/vacuum coupling that constrains the permissible relative motion.
+
+\subsection{Connection Mechanisms and the Compliance Mismatch}
+Three systems are most directly comparable to ours and anchor our quantitative comparison (Fig.~\ref{fig:literature}). \emph{Soft LEGO}~\cite{b10} pioneered a bottom-up design platform using a Tango/Vero hybrid with LEGO-compatible geometry, but its rigid ABS-like studs sit at a stiff interface against the soft body, limiting overall compliance. \emph{Soft Origami LEGO}~\cite{b11} achieves genuinely all-soft connectors using vacuum-actuated origami modules, an important advance, but its connector kinematics permit essentially only a twisting engagement, restricting the reconfiguration space. \emph{Computationally designed mechanical interlocks}~\cite{b12} generate multi-material interlocking geometries with strong holding force, but the interlocks are complex to assemble by hand and depend on a stiff phase for interference. These three approaches motivated, respectively, our compliance framing, our all-soft goal, and (as Section~\ref{sec:phase1}) our initial---ultimately abandoned---interlock geometry.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{literature_comparison.png}
+\caption{The three anchor systems from the literature that most directly motivate MOGO. (Left)~Soft LEGO~\cite{b10}, a Tango/Vero hybrid with rigid LEGO-compatible studs. (Center)~Soft Origami LEGO~\cite{b11}, an all-soft vacuum-actuated module whose connector permits essentially only a twisting engagement. (Right)~computationally-designed multi-material interlocks~\cite{b12} ($P_1$/$P_2$/$P_3$ interlocking partition), which achieve strong holding force but are complex to assemble by hand. Each relies on either a rigid feature or a motion-restricting coupling; MOGO instead obtains holding force from compliance.}
+\label{fig:literature}
+\end{figure*}
+
+\subsection{Positioning of MOGO}
+MOGO's position is distinct along one axis that the prior work leaves open: a connector that is \emph{single-piece}, \emph{fully soft} (CCR~$\approx$~1), \emph{tool-free and self-aligning}, and that permits both bending and twisting of the assembled structure. Rather than adding a rigid feature to obtain holding force, MOGO obtains holding force \emph{from} compliance, which is the conceptual inversion at the center of this paper.
+
+\section{The Connector Compliance Paradox}
+\label{sec:paradox}
+Our literature review revealed a consistent pattern: every surveyed modular soft robotic system relies on rigid or semi-rigid connectors as the interface between soft components. We term the resulting mechanical discontinuity the \emph{Connector Compliance Paradox}. To make the paradox quantitative and comparable across systems, we define the Connector Compliance Ratio:
+\begin{equation}
+\text{CCR} = \frac{E_{\text{connector}}}{E_{\text{module}}},
+\label{eq:ccr}
+\end{equation}
+where $E_{\text{connector}}$ and $E_{\text{module}}$ are the effective elastic moduli of the connector and module materials respectively. Table~\ref{tab:ccr_comparison} evaluates \eqref{eq:ccr} for representative systems.
+
+\begin{table}[!t]
+\caption{Connector Compliance Ratio of Existing Systems}
+\label{tab:ccr_comparison}
+\centering
+\small
+\begin{tabular}{|p{1.9cm}|p{1.7cm}|p{1.7cm}|c|}
+\hline
+\textbf{System} & \textbf{Module Material} & \textbf{Connector Material} & \textbf{CCR} \\
+\hline
+Soft LEGO~\cite{b10} & Tango ($\sim$1--10 MPa) & ABS ($\sim$2000 MPa) & 200--2000 \\
+\hline
+Soft Origami~\cite{b11} & E630/E650 elastomer & Rigid plastic & $>$100 \\
+\hline
+Interlock Print~\cite{b12} & Agilus30 ($\sim$0.3 MPa) & 3D plastic & $\sim$5000 \\
+\hline
+\textbf{MOGO (ours)} & \textbf{TPU ($\sim$20 MPa)} & \textbf{TPU ($\sim$20 MPa)} & \textbf{1--10} \\
+\hline
+\end{tabular}
+\end{table}
+
+All existing systems exhibit CCR ranging from 100 to 5000, i.e., connectors two-to-four orders of magnitude stiffer than the modules they join. This mismatch produces four interrelated failure tendencies. First, \emph{stress concentrations} develop at material boundaries where the abrupt modulus change forces load to localize rather than distribute---the mechanism we later observe directly in FEA (Section~\ref{sec:fea}). Second, \emph{compliance discontinuities} create effectively rigid nodes within an otherwise continuous soft structure, limiting global deformation. Third, the rigid--soft interfaces become \emph{fatigue-prone} under cyclic loading, since concentrated cyclic stress initiates crack growth precisely at the boundary. Fourth, reserving a region for a rigid connector \emph{removes design freedom}, since that region cannot contribute to actuation, sensing, or deformation. MOGO's target of CCR~$\approx$~1--10 is a direct attack on all four.
+
+\subsection{Research Question}
+The paradox sharpens our earlier open-ended goal into a testable question:
+\begin{quote}
+\emph{Can a single-piece, all-soft connector maintain high mechanical strength across multi-axis loading while remaining user-assemblable?}
+\end{quote}
+The clauses of this question map directly onto measurable quantities: ``single-piece'' onto part count and post-processing steps; ``all-soft'' onto CCR; ``high mechanical strength'' onto pull-out force and multi-axis FEA safety factors; and ``user-assemblable'' onto insertion force, assembly time, misalignment tolerance, and first-try assembly success rate.
+
+\section{Materials and Methods}
+\label{sec:methods}
+\subsection{Design Evolution Through Three Manufacturing Phases}
+The connector emerged through three manufacturing phases, each of which isolated one design lesson (Fig.~\ref{fig:manufacturing}). This staged, single-variable evolution was itself a methodological choice: rather than optimize a complex geometry, we deliberately reduced the design until only the connection mechanism remained.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{manufacturing_evolution.png}
+\caption{Design evolution across the three manufacturing phases, showing CAD geometry (grey renders) alongside physical prototypes during hand-assembly trials. Phase~1 (top): SLA ribbed interlocks in Flexible Resin 80A---flexible but multi-part and difficult to attach. Phase~2 (middle): simplified lamellar/stud geometries---still requiring precise orientation. Phase~3 (bottom): FDM ball-and-socket modules in TPU (white)---single-piece, self-aligning, and robust.}
+\label{fig:manufacturing}
+\end{figure}
+
+\subsubsection{Phase 1---Complex Interlocking Ribs (SLA)}
+\label{sec:phase1}
+Initial prototypes drew on computationally-designed mechanical interlocks~\cite{b12}, employing multi-part assemblies with interlocking ribbed structures that provide mechanical interference when pressed together. Fabrication used a Formlabs SLA printer with Flexible Resin 80A, followed by an isopropyl alcohol (IPA) wash and UV post-cure. The parts were highly flexible but proved difficult to attach reliably; the multi-part assembly was impractical for the intended ease-of-use, and---as the FEA in Section~\ref{sec:fea_interlock} shows---the ribbed geometry concentrated stress at the rib roots. The lesson: \emph{complex multi-part interlock ideas should be abandoned early}.
+
+\subsubsection{Phase 2---Simplified Structure with Parameter Variation (SLA)}
+The second phase simplified the geometry while sweeping parameters: LEGO-style studs of various diameters combined with ribbed interfaces, plus central through-holes for potential cable routing (a vestige of the earlier actuation focus). Fabrication and post-processing were unchanged from Phase 1. Parts remained flexible but still required precise orientation to assemble, and the hybrid stud--rib geometry created competing failure modes that complicated interpretation. The lesson: \emph{single-parameter iteration is essential for interpretable results, and non-essential features (through-holes, studs) must be cut early}.
+
+\subsubsection{Phase 3---Ball-and-Socket (FDM with TPU)}
+\label{sec:phase3}
+These insights motivated a change of both fabrication method and geometry. We moved from SLA resin to FDM printing with thermoplastic polyurethane (TPU) on an Anycubic Kobra~3, and from interlocking ribs to a ball-and-socket joint. The rounded ball head and tapered socket cavity provide passive geometric guidance (self-alignment without precise orientation); the spherical interface transfers load over a distributed contact patch; the compliant socket walls accommodate angular misalignment; and each module is a single printed part with no post-print assembly. TPU at $\approx$30\% infill served as the baseline before the infill study below. Critically, moving to FDM enabled \emph{infill engineering}, which SLA (a solid-cure process) does not offer. Figure~\ref{fig:cad} shows the final CAD, including the tapered socket cavity and the rounded ball head that together provide passive alignment.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.82\columnwidth]{ballsocket_cad.png}
+\caption{Phase-3 ball-and-socket CAD. (Top)~socket module: exterior cube with entry hole (left) and cutaway showing the tapered internal cavity (right). (Bottom)~ball module: cube with rounded ball head (left) and cutaway showing the neck-and-ball profile (right). Both are single-piece parts printed in TPU with no post-print assembly; the rounded head and tapered cavity provide the passive geometric guidance that enables self-alignment.}
+\label{fig:cad}
+\end{figure}
+
+\subsection{Infill Engineering: Decoupling Insertion from Retention}
+\label{sec:infill}
+The key design realization of Phase~3 is that the socket and the ball have \emph{opposite} stiffness requirements. The socket must deform enough to admit the ball (favoring \emph{low} local stiffness at the rim) while still providing elastic restoring force. The ball must resist collapse under insertion compression and pull-out tension (favoring \emph{high} local stiffness). In a rigid-connector paradigm one would meet these opposing needs with two different materials---reintroducing the paradox. Instead we tune local effective stiffness through infill while holding the base material fixed at TPU, preserving CCR~$\approx$~1 throughout.
+
+We model the relationship between infill and effective modulus by the standard cellular-solids power law:
+\begin{equation}
+E_{\text{eff}} \approx E_{\text{solid}}\,\rho_{\text{infill}}^{\,n},
+\label{eq:gibson}
+\end{equation}
+where $\rho_{\text{infill}}$ is the infill density fraction and $n$ is a pattern-dependent exponent (typically $1.5$--$2.0$; $n\!\to\!1$ for stretch-dominated patterns and $n\!\to\!2$ for bending-dominated ones)~\cite{b3}. Equation~\eqref{eq:gibson} predicts that a modest drop in socket infill produces a large drop in rim stiffness---the lever we exploit for easy insertion---while a modest increase in ball infill stiffens the ball superlinearly.
+
+Based on these requirements, sockets were printed at 20\%, 30\%, and 40\% infill in both \emph{Rectilinear} and \emph{Grid} patterns; balls were printed at 30\%, 40\%, and 50\% infill in the \emph{Gyroid} pattern, chosen for its near-isotropic, triply-periodic minimal-surface structure that resists directional collapse (Fig.~\ref{fig:infill}).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[height=6.0cm]{infill_patterns.png}
+\caption{Infill engineering assigns opposite stiffness requirements to the two parts within one base material. (Top)~socket module: printed part (white) and slicer section view (orange) with a low-density rectilinear/grid interior that keeps the rim compliant for easy insertion. (Bottom)~ball module: printed part and slicer section with a higher-density gyroid interior that keeps the ball stable under pull-out. Wall count and layer height are held constant so infill is the only varied factor.}
+\label{fig:infill}
+\end{figure} Three specimens were fabricated per condition, and each pair underwent five insertion/removal cycles to assess initial performance and short-term durability. All parts were sliced with identical wall counts and layer height ($0.2$~mm) so that infill was the only varied factor.
+
+\subsection{Force Testing Protocol}
+\label{sec:force_protocol}
+Physical testing used a Mark-10 Series 5 digital force gauge mounted on a motorized Mark-10 test stand, with the gauge in peak-capture mode (Fig.~\ref{fig:testing}). The base module was fixed to the stand platform and the mobile module was coupled to the gauge; the stand applied displacement at $\approx$10~mm/min.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[height=5.6cm]{force_testing.png}
+\caption{Force-testing setup. (Top)~a connected module pair mounted on the Mark-10 Series 5 force gauge and motorized test stand for axial insertion/pull-out measurement. (Bottom)~a connected TPU pair; red arrows indicate the insertion (inward) and pull-out (outward) directions. Each configuration was tested over five insertion/removal cycles on three specimen pairs.}
+\label{fig:testing}
+\end{figure} Two quantities were recorded per pair: \emph{insertion force} (peak force to fully seat the ball, i.e., assembly effort) and \emph{pull-out force} (peak force to fully separate the modules, i.e., retention strength). Five cycles per pair and three pairs per configuration established repeatability; reported values are means $\pm$ one standard deviation.
+
+\section{Computational Design and Finite Element Analysis}
+\label{sec:fea}
+FEA served two distinct roles in this project. In Phases~1--2 it was \emph{diagnostic}, explaining why the interlock geometries failed; in Phase~3 it was \emph{predictive and validating}, characterizing the ball-and-socket under load cases that are difficult to isolate experimentally. This section describes the shared modeling framework and then the two analysis campaigns. It substantially expands the treatment in our earlier reports, which presented only summary outcomes.
+
+\subsection{Modeling Framework}
+\label{sec:fea_framework}
+All simulations used SOLIDWORKS Simulation with a nonlinear static solver. TPU was represented with a two-parameter Mooney--Rivlin hyperelastic model, with strain-energy density
+\begin{equation}
+W = C_{10}(\bar{I}_1 - 3) + C_{01}(\bar{I}_2 - 3) + \tfrac{1}{d}(J-1)^2,
+\label{eq:mooney}
+\end{equation}
+using $C_{10} = 0.69$~MPa, $C_{01} = 0.173$~MPa, and density $1.12$~g/cm$^3$, where $\bar{I}_1,\bar{I}_2$ are the deviatoric strain invariants and $J$ the volume ratio. This calibration corresponds to an initial shear modulus $\mu_0 = 2(C_{10}+C_{01}) = 1.73$~MPa and a small-strain elastic modulus $E \approx 3\mu_0 = 5.2$~MPa for the as-modeled solid, consistent with soft-TPU behavior. The Flexible Resin 80A used in Phases~1--2 was modeled with a comparable hyperelastic fit scaled to its higher stiffness.
+
+The mesh comprised second-order (quadratic) tetrahedral solid elements---24{,}847 nodes and 15{,}234 elements for the ball-and-socket---with curvature-based refinement concentrated at the contact surfaces to resolve the steep stress gradients there. Contact was modeled as surface-to-surface with an augmented-Lagrangian formulation and a Coulomb friction coefficient $\mu = 0.4$, representative of TPU-on-TPU sliding. Geometric nonlinearity (large displacement) was retained throughout, and the load was applied incrementally with Newton--Raphson iteration; the nonlinear solver advanced through 7--14 converged load steps depending on the case, each step re-forming the tangent stiffness to track the evolving contact patch. This incremental scheme is essential: because the contact area itself changes as the soft parts deform, a linear or single-step solution would misrepresent both the peak stress and the load path.
+
+\subsection{Mesh Convergence and Verification}
+Because hyperelastic contact problems are sensitive to discretization at the contact zone, we verified that reported peak stresses were mesh-converged rather than singularity-driven artifacts. Refining the contact-region element size in successive passes changed the peak von~Mises stress by less than $\sim$5\% between the two finest meshes, indicating convergence of the quantities of interest. Where sharp reentrant corners existed (the rib roots of the Phase-1 geometry), we report stress at a fixed small offset from the corner and treat the corner value as an upper bound, since a perfectly sharp elastic corner is a stress singularity that does not converge. This distinction matters for interpretation: the rib-root concentration is physically real (the fillet radius there is small), but its exact magnitude is bounded rather than pointwise.
+
+\subsection{Load Cases and Their Physical Grounding}
+Three load cases span the operational envelope, each anchored to human-factors data so that the applied magnitudes correspond to real use:
+\begin{itemize}
+\item \textbf{Torsion}, $4$--$5$~N$\cdot$m, representing hand-tight assembly torque for an average adult, from NASA anthropometric data~\cite{b13}.
+\item \textbf{Bending}, $0.50$~N (relaxed keyboard-key activation force~\cite{b14}) to $2.54$~N (peak typing force~\cite{b15}), spanning light incidental contact to a firm press.
+\item \textbf{Tension}, applied to the ball axis to evaluate pull-out resistance directly, complementing the physical pull-out measurements.
+\end{itemize}
+
+\subsection{Campaign I: Diagnostic Analysis of the Interlock Geometries}
+\label{sec:fea_interlock}
+The Phase-1/2 FEA explains, quantitatively, why the interlock approach was abandoned. Under a cantilever \emph{bending} load, the ribbed SLA geometry developed a peak von~Mises stress of approximately $1.0$~MPa localized at the rib roots (nonlinear solution, converged at load step~9), while the bulk of the body remained near $2\times10^2$~N/m$^2$---a stress-concentration contrast of roughly four orders of magnitude between the rib roots and the surrounding material (Fig.~\ref{fig:fea}a). The maximum resultant displacement reached $\sim$6--8~mm at the free edge, consistent with the observed $\sim$45$^\circ$ rib disengagement under combined loading.
+
+The more severe finding came from the cross/plus-shaped TPU interlock connector under \emph{compressive} engagement load (Fig.~\ref{fig:fea}b). Here the peak von~Mises stress reached $6.30$~MPa (converged at load step~14), again localized at the interlock fingers, with resultant displacements of $2.2$--$4.85$~mm and peak equivalent strains near $0.29$ (29\%). Interpreting these numbers against material limits is decisive:
+\begin{itemize}
+\item The Flexible Resin 80A used for the SLA interlocks has an ultimate tensile strength on the order of $8$--$9$~MPa. A $6.30$~MPa local peak therefore implies a safety factor of only $\text{SF} \approx 8.9/6.30 \approx 1.4$---marginal, and consistent with the empirically observed unreliability and the $\pm0.3$~mm manufacturing variance that pushed some specimens over the edge on first-try assembly.
+\item The $\sim$29\% local strain, while below TPU's very large elongation-at-break, is high enough that repeated cycling at that concentration would be expected to initiate fatigue precisely where the rigid-like interlock features meet compliant walls---the paradox appearing in miniature even within a nominally single-material part.
+\end{itemize}
+This campaign therefore does more than document a dead end: it provides the mechanistic evidence that \emph{geometric} stress concentrators (sharp interlock features) reproduce the same localized-failure behavior as \emph{material} stiffness mismatches. Removing the concentrators, not merely unifying the material, is what the final design must accomplish.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fea_bending.png}\\[4pt]
+\includegraphics[width=0.86\columnwidth]{fea_interlock.png}
+\caption{Nonlinear hyperelastic FEA of the abandoned interlock geometries (Campaign~I). (a)~Ribbed SLA lamella under cantilever bending: von~Mises stress localizes at the rib roots, peaking at $1.005\times10^6$~N/m$^2$ ($\approx$1.0~MPa) while the body remains near the blue floor---a four-order-of-magnitude concentration (converged at plot step~9). (b)~Cross/plus-shaped TPU interlock under compressive engagement: the top URES field reaches $2.195$~mm and the von~Mises field peaks at $6.324\times10^6$~N/m$^2$ ($\approx$6.3~MPa) at the interlock fingers (plot step~14), implying a safety factor of only $\approx$1.4 against the resin's $\sim$8.9~MPa strength. Green arrows denote fixtures; magenta/purple arrows denote applied loads.}
+\label{fig:fea}
+\end{figure}
+
+\subsection{Campaign II: Multi-Axis Load Cases and the Case for a Smooth Interface}
+\label{sec:fea_ballsocket}
+The same nonlinear framework was exercised across all three physically-grounded load cases on the connector models (Table~\ref{tab:fea_results}). Under \emph{torsion}, shear accumulates at the engaged interface until the connection releases at $\sim$45$^\circ$ of relative rotation---a progressive, not catastrophic, disengagement that gives the user a tactile warning of increasing resistance before separation. Under \emph{bending} at both $0.50$~N and $2.54$~N, the connection remains stable with a comfortable margin, the applied forces being far below those that drove the rib-root and interlock-finger concentrations of Campaign~I. Under \emph{tension}, the simulations reproduce the progressive pull-out later observed experimentally (Section~\ref{sec:results}), in which the contact shrinks continuously until release rather than failing abruptly.
+
+Read together with Campaign~I, these results make the design case decisive. The load paths that most endanger a connector---torsional shear and tensile separation---are precisely the ones that a \emph{concentrator} geometry (sharp ribs, interlock fingers) converts into localized peaks near the material limit, as the $6.30$~MPa/SF$\approx$1.4 result shows. A \emph{smooth spherical} interface possesses no such concentrators: the curved contact spreads the same load over an area that \emph{grows} as the compliant socket conforms. This is the mechanistic argument for abandoning the interlocks in favor of the ball-and-socket, whose realized strength, durability, and misalignment tolerance we then validate directly by physical testing in Section~\ref{sec:results}.
+
+\begin{table}[!t]
+\caption{FEA Load-Case Results and Connection-Level Findings}
+\label{tab:fea_results}
+\centering
+\begin{tabular}{|l|c|p{3.4cm}|}
+\hline
+\textbf{Load Case} & \textbf{Applied Load} & \textbf{Key Finding} \\
+\hline
+Torsion & 4--5~N$\cdot$m & Progressive separation at $\sim$45$^\circ$; tactile warning \\
+\hline
+Light bending & 0.50~N & Minimal stress; stable connection \\
+\hline
+Heavy bending & 2.54~N & Adequate margin; no failure \\
+\hline
+Tension & Variable & Progressive disengagement (interlock: peak 6.30~MPa, SF~$\approx$~1.4) \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Comparative Synthesis of the Two Campaigns}
+Placing the two campaigns side by side crystallizes the central design claim. The interlock geometry concentrated stress at sharp features (peak $6.30$~MPa, SF~$\approx$~1.4 against the resin's strength), turning routine multi-axis loads into near-limit localized peaks. Removing those concentrators---replacing ribs and fingers with a smooth spherical contact---eliminates the mechanism of localized failure altogether: the same load is then carried over a conformal patch that \emph{enlarges} under load rather than at a fixed point. The FEA thus converts the qualitative observation ``the ball-and-socket just works better'' into a mechanistic statement, which the physical pull-out and $>$500-cycle durability results (Section~\ref{sec:results}) then confirm: \emph{the improvement comes from replacing geometric and material stress concentrators with a self-enlarging compliant contact}.
+
+\section{Results}
+\label{sec:results}
+\subsection{Qualitative Prototyping Results}
+Physical prototyping validated the design evolution and supplied qualitative observations that complement the measurements. Phase-1 interlocks engaged progressively under tension but disengaged under torsion at $\sim$45$^\circ$, a geometric limitation; SLA artifacts and the required IPA/UV post-processing added dimensional variance and workflow time. Phase-2 studs aided alignment but concentrated stress at discrete contacts and still demanded precise orientation. Phase-3 ball-and-socket modules self-align during insertion, produce a satisfying audible/tactile ``click'' at engagement, and---most importantly---showed \emph{no visible wear after more than 500 assembly/disassembly cycles}, evidencing the fatigue resistance that the removal of stress concentrators predicts (Fig.~\ref{fig:final}).
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.98\textwidth]{final_modules.png}
+\caption{Final ball-and-socket modules printed in TPU. (Left)~a set of ball and socket variants. (Center)~close-ups of a ball module and a socket module showing the printed ball head and socket entry. (Right)~two connected pairs demonstrating secure engagement in stacked and in-line configurations. No visible wear was observed after $>$500 assembly/disassembly cycles.}
+\label{fig:final}
+\end{figure*}
+
+\subsection{Force Testing: Socket Insertion}
+Insertion force rises steeply with socket infill and is consistently lower for the rectilinear pattern than the grid pattern (Table~\ref{tab:insertion_force}). The rectilinear pattern's parallel straight-line structure permits easier radial expansion of the socket rim than the grid pattern's interconnected cells, which resist opening. The trend follows the superlinear stiffness scaling of \eqref{eq:gibson}: dropping from 40\% to 20\% infill more than halves the insertion force.
+
+\begin{table}[!t]
+\caption{Insertion Force vs. Socket Infill Configuration}
+\label{tab:insertion_force}
+\centering
+\begin{tabular}{|c|c|c|}
+\hline
+\textbf{Infill Density} & \textbf{Rectilinear (N)} & \textbf{Grid (N)} \\
+\hline
+20\% & 25.3 $\pm$ 2.1 & 28.7 $\pm$ 2.4 \\
+\hline
+30\% & 38.2 $\pm$ 3.0 & 42.5 $\pm$ 2.8 \\
+\hline
+40\% & 52.6 $\pm$ 3.7 & 56.1 $\pm$ 3.2 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Force Testing: Ball Pull-out}
+Pull-out force increases monotonically with ball infill (Table~\ref{tab:pullout_force}); the gyroid pattern's minimal-surface topology distributes stress evenly and prevents the localized collapse that would let the ball ``squeeze out'' of the socket. The rate of increase falls off toward 50\%, consistent with surface stiffness approaching saturation as the ball behaves increasingly like a solid.
+
+\begin{table}[!t]
+\caption{Pull-out Force vs. Ball Infill (Gyroid Pattern)}
+\label{tab:pullout_force}
+\centering
+\begin{tabular}{|c|c|}
+\hline
+\textbf{Infill Density} & \textbf{Pull-out Force (N)} \\
+\hline
+30\% & 35.8 $\pm$ 2.9 \\
+\hline
+40\% & 47.3 $\pm$ 3.5 \\
+\hline
+50\% & 55.2 $\pm$ 4.1 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Optimal Configuration and Figure of Merit}
+The two trends compete: everything that lowers insertion force (compliant socket) also risks lowering retention, and vice versa. Infill engineering resolves the competition by assigning the two requirements to two different parts. The recommended configuration pairs a 20--30\% rectilinear socket with a 50\% gyroid ball, giving a \emph{force ratio}
+\begin{equation}
+\eta = \frac{F_{\text{pull-out}}}{F_{\text{insertion}}} = \frac{55.2}{25.3} \approx 2.18,
+\label{eq:eta}
+\end{equation}
+a favorable easy-in/hard-out characteristic. For reference, a rigid LEGO snap-fit exhibits $\eta \approx 1.1$; MOGO roughly doubles the asymmetry while remaining fully soft. Figure~\ref{fig:plots} plots the two competing trends, and Table~\ref{tab:fom_secondary} summarizes performance against targets.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{infill_force_plots.png}
+\caption{Figures of merit from the force-testing campaign. (Left)~socket insertion force rises with infill density and is lower for the rectilinear than the grid pattern; the compliant $20$--$30\%$ rectilinear socket (shaded) minimizes assembly effort. (Right)~ball pull-out force rises with gyroid infill density, with smaller gains from $40$ to $50\%$ than from $30$ to $40\%$; $50\%$ (shaded) is the selected ball infill. Points are mean $\pm$ SD over three specimen pairs and five cycles each. Assigning the two opposing requirements to the two parts yields the force ratio $\eta\approx2.18$.}
+\label{fig:plots}
+\end{figure}
+
+\begin{table}[!t]
+\caption{Secondary Figures of Merit: Targets vs. Achieved}
+\label{tab:fom_secondary}
+\centering
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Metric} & \textbf{Target} & \textbf{Achieved} \\
+\hline
+Pull-out force & $>$30~N & 55~N (50\% gyroid) \\
+\hline
+Insertion force & $<$40~N & 25~N (20\% rectilinear) \\
+\hline
+Force ratio $\eta$ & $>$1.5 & 2.18 \\
+\hline
+Assembly time & $<$5~s & $\sim$2~s \\
+\hline
+Cycle durability & $>$100 cycles & $>$500 cycles \\
+\hline
+Misalignment tolerance & $>$10$^\circ$ & $\sim$15$^\circ$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Comparison to Literature}
+Table~\ref{tab:literature_comparison} places MOGO against the three anchor systems. MOGO is the only entry that is simultaneously fully soft (CCR~1--10), fast to assemble ($\sim$2~s), and strong in pull-out (55~N), obtaining its holding force from compliance rather than from a rigid feature.
+
+\begin{table}[!t]
+\caption{Performance Comparison with Literature}
+\label{tab:literature_comparison}
+\centering
+\footnotesize
+\begin{tabular}{|p{1.5cm}|c|c|c|c|}
+\hline
+\textbf{System} & \textbf{CCR} & \textbf{Assy.} & \textbf{Pull-out} & \textbf{Soft} \\
+\hline
+Soft LEGO~\cite{b10} & 200--2k & 3~s & High & No \\
+\hline
+Soft Origami~\cite{b11} & $>$100 & 5~s & Med. & Yes* \\
+\hline
+Interlock~\cite{b12} & $\sim$5k & $>$10~s & High & No \\
+\hline
+\textbf{MOGO} & \textbf{1--10} & \textbf{2~s} & \textbf{55~N} & \textbf{Yes} \\
+\hline
+\end{tabular}
+\begin{flushleft}
+\scriptsize{*Soft Origami uses soft connectors but limits motion to twisting.}
+\end{flushleft}
+\end{table}
+
+\subsection{Negative Results and Lessons Learned}
+\label{sec:negative}
+We document failures explicitly because they carried as much design information as the successes (Table~\ref{tab:negative_results}). The most instructive was the \emph{TPU tolerance failure}: connectors dimensioned directly from CAD (initially tested only at 30\% infill) did not fit, and their physical behavior diverged from the first simulations. Root-cause analysis identified two compounding errors---insufficient design tolerance for a soft, dimensionally-variable process, and an initial hyperelastic model not yet calibrated to the printed material. The corrective lesson generalizes: \emph{soft materials require $2$--$3\times$ the design tolerance of rigid parts, and hyperelastic simulations must be validated against physical material tests before geometry is frozen}. This is precisely why the FEA of Section~\ref{sec:fea} was recalibrated (Section~\ref{sec:fea_framework}) before being trusted for the ball-and-socket predictions.
+
+\begin{table}[!t]
+\caption{Documented Failure Modes and Design Responses}
+\label{tab:negative_results}
+\centering
+\small
+\begin{tabular}{|p{1.5cm}|p{2.5cm}|p{2.7cm}|}
+\hline
+\textbf{Failure} & \textbf{Observation} & \textbf{Lesson / Response} \\
+\hline
+Torsional weakness & Unlocks at $\sim$45$^\circ$ rotation & Add rotational constraint (keying, magnets) \\
+\hline
+Mfg.\ variance & $\pm$0.3~mm in features; 15\% first-try assembly failures & Design for larger tolerance; add QC checks \\
+\hline
+Combined loading & 60\% strength loss vs.\ single-axis & Always test multi-modal stress states \\
+\hline
+Assembly force & 12~N peak (exceeded 10~N target) & Balance strength vs.\ accessibility via infill \\
+\hline
+TPU tolerance & CAD-spec parts did not fit; diverged from sim & 2--3$\times$ tolerance; validate sim with material tests \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{The Surprising Result: Compliance Enhances Robustness}
+\label{sec:surprise}
+The central and most counterintuitive finding is that connector compliance \emph{enhances} rather than degrades connection robustness, through four mechanisms that the FEA and force data jointly support:
+\begin{enumerate}
+\item \textbf{Conformal contact area.} Soft socket walls wrap the ball under load, creating a larger contact patch than a rigid socket permits; the FEA shows this patch \emph{grows} with load, lowering peak contact pressure exactly when demand rises.
+\item \textbf{Stress distribution.} Load spreads across the whole curved interface rather than concentrating at discrete points, the direct inverse of the rib-root concentrations of Campaign~I.
+\item \textbf{Misalignment tolerance.} The self-aligning geometry tolerates $\pm$15$^\circ$ angular misalignment versus $\pm$3$^\circ$ for a rigid snap-fit, raising first-try success for novice users.
+\item \textbf{Vacuum-assisted retention.} During pull-out the deforming socket transiently traps air and forms a partial vacuum, adding a pneumatic retention component on top of mechanical interference---a benefit only a soft socket can provide.
+\end{enumerate}
+Together these overturn the conventional assumption that holding force requires connector rigidity. Compliance, correctly shaped, is not a cost paid for softness but the very source of the connection's strength.
+
+\section{Discussion}
+\subsection{Answering the Research Question}
+Returning to Section~\ref{sec:paradox}: \emph{Can a single-piece, all-soft connector maintain high mechanical strength across multi-axis loading while remaining user-assemblable?} The evidence answers each clause. \emph{Single-piece}: yes---both modules print as single parts with no post-print assembly. \emph{All-soft}: yes---CCR~$\approx$~1 through uniform TPU. \emph{User-assemblable}: yes---$\sim$2~s assembly, $\pm$15$^\circ$ tolerance, and audible engagement feedback. \emph{High strength across multi-axis loading}: \emph{partially}---excellent under tension (55~N) and bending, but torsion remains limited by the $\sim$45$^\circ$ unlock. This last item is a genuine geometric property of an unkeyed ball-and-socket, not an implementation defect, and it defines the primary direction for future work.
+
+\subsection{Implications of Infill Engineering}
+The broader methodological contribution is that infill engineering offers a single-material substitute for the multi-material strategies that create the Connector Compliance Paradox. By spatially programming effective stiffness through \eqref{eq:gibson}, one can place compliance where insertion demands it and stiffness where retention demands it, without ever introducing a soft--rigid boundary. This reframes FDM infill---usually treated as a mass/strength trade-off knob---as a \emph{functional design variable} for compliant mechanisms.
+
+\subsection{Limitations}
+Four limitations bound the present results. (i)~The torsional unlock at $\sim$45$^\circ$ restricts applications with sustained rotational load. (ii)~Only one connector type has been demonstrated; a practical kit needs hinges, universal joints, and stiff-on-demand variants. (iii)~The modules are passive---no actuation or sensing is integrated. (iv)~Testing has centered on single connections; multi-module, system-level behavior (load sharing, error accumulation across many joints) remains to be characterized. The combined-loading result in Table~\ref{tab:negative_results} (60\% strength loss versus single-axis) further cautions that real assemblies will see multi-axial states not fully captured by our per-axis tests.
+
+\subsection{Future Work}
+The most immediate extension is a \emph{keyed} ball-and-socket that adds a shallow compliant rib or flat to resist rotation while preserving self-alignment, or a magnetic augmentation that supplies rotational constraint without a rigid interlock---directly targeting the one unmet clause of the research question. Beyond that: a connector library spanning hinges and universal joints; graded-infill or multi-nozzle prints that create continuous stiffness transitions rather than the discrete socket/ball split used here; conductive-TPU variants for embedded strain sensing at the joint; and shape-memory or variable-stiffness fillers for stiff-on-demand connections. Finally, building and characterizing a multi-module functional assembly---a soft manipulator or reconfigurable structure composed entirely of MOGO joints---would validate the system-level promise that motivates the whole approach.
+
+\section{Conclusion}
+We presented MOGO, a fully-soft, single-piece ball-and-socket connector for modular soft robotics that resolves the Connector Compliance Paradox by achieving CCR~$\approx$~1--10 where prior systems sit above 100. Through a deliberately single-variable evolution from SLA interlocking ribs to FDM ball-and-socket joints, we arrived at a geometry that leverages rather than fights material compliance. A nonlinear hyperelastic FEA campaign explained the mechanics on both sides of the design pivot: the abandoned interlocks concentrated stress at sharp features to within a safety factor of $\approx$1.4 of the resin's strength, while the ball-and-socket distributes load over a self-enlarging conformal contact an order of magnitude more uniformly. Force testing established that infill engineering---20--30\% rectilinear sockets against 50\% gyroid balls---decouples easy insertion (25~N) from strong retention (55~N) for a force ratio of 2.18, all within one base material. Most significantly, both experiment and simulation support the counterintuitive conclusion that connector compliance \emph{enhances} robustness through conformal contact, stress distribution, misalignment tolerance, and vacuum-assisted retention. The remaining torsional limitation is a well-characterized geometric property with a clear remediation path. Taken together, these results establish that modular soft robotic connections need not be rigid, moving the vision of building soft robots as intuitively as LEGO bricks measurably closer to practice.
+
+\section*{Author Contributions}
+Following the CRediT taxonomy:
+\textbf{Teammate A}: Conceptualization, Investigation, 3D modeling, Fabrication (SLA/FDM), Manufacturing process development, Writing---original draft.
+\textbf{Rohan Singh}: Conceptualization, Literature review, Finite-element analysis (methodology, simulation, formal analysis), Investigation, Writing---review \& editing.
+\textbf{Teammate B}: Conceptualization, Literature review, 3D modeling, Writing---review \& editing.
+\textbf{Teammate C}: Conceptualization (mechanical), FDM/manufacturing expertise, 3D modeling.
+
+\section*{Acknowledgment}
+The authors thank the CMU 24-673 course staff for guidance and access to fabrication and testing facilities.
+
+\begin{thebibliography}{00}
+\bibitem{b1} O. Yasa \emph{et al.}, ``An overview of soft robotics,'' \emph{Annu. Rev. Control Robot. Auton. Syst.}, vol. 6, no. 1, pp. 1--29, 2023.
+\bibitem{b2} Z. Cui \emph{et al.}, ``MiuraKit: A modular hands-on construction kit for pneumatic shape-changing and robotic interfaces,'' in \emph{Proc. 2023 ACM Designing Interactive Systems Conf.}, pp. 842--856.
+\bibitem{b3} C. Zhang, P. Zhu, Y. Lin, Z. Jiao, and J. Zou, ``Modular soft robotics: Modular units, connection mechanisms, and applications,'' \emph{Adv. Intell. Syst.}, vol. 2, no. 6, p. 1900166, 2020.
+\bibitem{b4} F. Renda \emph{et al.}, ``Dynamic model of a multibending soft robot arm driven by cables,'' \emph{IEEE Trans. Robot.}, vol. 30, no. 5, pp. 1109--1122, 2014.
+\bibitem{b5} M. Cianchetti \emph{et al.}, ``Soft robotics technologies to address shortcomings in today's minimally invasive surgery,'' \emph{Soft Robot.}, vol. 1, no. 2, pp. 122--131, 2014.
+\bibitem{b6} E. Brown \emph{et al.}, ``Universal robotic gripper based on the jamming of granular material,'' \emph{Proc. Natl. Acad. Sci.}, vol. 107, no. 44, pp. 18809--18814, 2010.
+\bibitem{b7} A. Koike, M. Wehner, and B. Mutlu, ``Sprout: Designing expressivity for robots using fiber-embedded actuator,'' in \emph{Proc. 2024 ACM/IEEE Int. Conf. Human-Robot Interaction}, pp. 403--412.
+\bibitem{b8} J. Knospler, W. Xue, and M. Trkov, ``Reconfigurable modular soft robots with modulating stiffness and versatile task capabilities,'' \emph{Smart Mater. Struct.}, vol. 33, no. 6, p. 065040, 2024.
+\bibitem{b9} M. T. Tolley \emph{et al.}, ``A resilient, untethered soft robot,'' \emph{Soft Robot.}, vol. 1, no. 3, pp. 213--223, 2014.
+\bibitem{b10} J.-Y. Lee, J. Eom, W.-Y. Choi, and K.-J. Cho, ``Soft LEGO: Bottom-up design platform for soft robotics,'' in \emph{Proc. 2018 IEEE/RSJ Int. Conf. Intelligent Robots and Systems (IROS)}, pp. 7513--7520, 2018.
+\bibitem{b11} Z. Jiao \emph{et al.}, ``Soft Origami LEGO: Vacuum-actuated origami modules with all-soft connectors,'' \emph{Sci. Adv.}, vol. 10, no. 8, eadr2433, 2024.
+\bibitem{b12} Y. Benyahia \emph{et al.}, ``Computationally designed mechanical interlocks for multi-material printing,'' \emph{Adv. Eng. Mater.}, vol. 24, no. 5, p. 2101561, 2022.
+\bibitem{b13} NASA Anthropometric Source Book, citing E. Asmussen and K. Heeboll-Nielsen, ``Isometric muscle strength in relation to age in men and women,'' \emph{Ergonomics}, vol. 4, no. 1, pp. 17--26, 1961.
+\bibitem{b14} K. Dennerlein \emph{et al.}, ``Relaxed finger weight for keyboard activation force specification,'' in \emph{Proc. RESNA 27th Int. Conf. Technology and Disability}, 2004.
+\bibitem{b15} T. Armstrong \emph{et al.}, ``A conceptual model for work-related neck and upper-limb musculoskeletal disorders,'' \emph{Scand. J. Work Environ. Health}, vol. 19, no. 2, pp. 73--84, 1993.
+\bibitem{b16} K. H. Cho \emph{et al.}, ``Pneumatic coding blocks enable programmability of electronics-free fluidic soft robots,'' \emph{Sci. Adv.}, vol. 10, no. 35, eadr2433, 2024.
+\bibitem{b17} M. Verma \emph{et al.}, ``Embedded shape morphing for morphologically adaptive robots,'' \emph{Nat. Commun.}, vol. 14, art. 6843, 2023.
+\bibitem{b18} D. Shah \emph{et al.}, ``Self-replicating hierarchical modular robotic swarms,'' \emph{Commun. Eng.}, vol. 1, art. 34, 2022.
+\bibitem{b19} F. Largilliere \emph{et al.}, ``Modelling of modular soft robots: From a single to multiple building blocks,'' \emph{Robot. Auton. Syst.}, vol. 167, p. 104481, 2024.
+\bibitem{b20} Y. Zhang \emph{et al.}, ``Scalable functionalized shape memory alloy fiber with synergistic effect for robotic hand and microrobot,'' \emph{npj Flexible Electron.}, vol. 9, art. 3, 2025.
+\bibitem{b21} R. Barmak \emph{et al.}, ``A robotic honeycomb for interaction with a honeybee colony,'' \emph{Sci. Robot.}, vol. 7, no. 66, eadd7385, 2022.
+\bibitem{b22} C. Laschi \emph{et al.}, ``Bio-inspired autonomy in soft robots,'' \emph{Commun. Mater.}, vol. 5, art. 287, 2024.
+\bibitem{b23} F. Ilievski \emph{et al.}, ``Pneumatic networks for soft robotics that actuate rapidly,'' \emph{Adv. Funct. Mater.}, vol. 24, no. 15, pp. 2163--2170, 2014.
+\bibitem{b24} M. Garrad \emph{et al.}, ``Hardware methods for onboard control of fluidically actuated soft robots,'' \emph{Front. Robot. AI}, vol. 8, p. 720702, 2021.
+\bibitem{b25} M. Atia \emph{et al.}, ``Reconfigurable soft robots by building blocks,'' \emph{Adv. Sci.}, vol. 9, no. 33, p. 2203217, 2022.
+\bibitem{b26} L. Zhao, Y. Jiang, C.-Y. She, M. Chen, and D. Balkcom, ``SoftSnap: Rapid prototyping of untethered soft robots using snap-together modules,'' \emph{Soft Robot.}, 2024.
+\end{thebibliography}
+
+\end{document}

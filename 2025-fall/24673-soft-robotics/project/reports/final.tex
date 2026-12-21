@@ -1,0 +1,509 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% ============================================================================
+% FIGURE FILES NEEDED:
+% 1. final_modules.png - Final TPU ball-and-socket modules
+% 2. fea_stress_results.png - FEA stress distribution results
+% 3. force_gauge_testing.png - Force gauge testing setup
+% 4. infill_force_plots.png - Insertion/pull-out force vs infill density
+% 5. manufacturing_phases.png - Three manufacturing phases collage
+% 6. literature_comparison.png - CCR comparison chart
+% 7. negative_results_fea.png - FEA results showing failure modes
+% ============================================================================
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\graphicspath{{figures/}{./}}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{subfigure}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{MOGO: Modular Soft Robotic Systems and Connection Techniques for Reconfigurable Assemblies}
+
+\author{
+\IEEEauthorblockN{Teammate A}
+\IEEEauthorblockA{Carnegie Mellon University\\
+Pittsburgh, PA, USA}
+\and
+\IEEEauthorblockN{Rohan Singh}
+\IEEEauthorblockA{\textit{AI Engineering}\\
+Carnegie Mellon University\\
+Pittsburgh, PA, USA}
+\and
+\IEEEauthorblockN{Teammate B}
+\IEEEauthorblockA{Carnegie Mellon University\\
+Pittsburgh, PA, USA}
+\and
+\IEEEauthorblockN{Teammate C}
+\IEEEauthorblockA{Carnegie Mellon University\\
+Pittsburgh, PA, USA}
+}
+
+\maketitle
+
+\begin{abstract}
+This paper presents MOGO, a modular soft robotic system with novel connection techniques for reconfigurable assemblies. Traditional robots are rigid, expensive, and unsafe around humans; soft robotics offers safe human interaction and adaptability, but soft robots remain difficult to design and fabricate, with each application requiring custom engineering. Our vision is to make building soft robots as intuitive as LEGOs by enabling rapid prototyping through modular, reconfigurable building blocks. We address the ``Connector Compliance Paradox'' where existing systems have Connector Compliance Ratio (CCR) exceeding 100, causing stress concentrations at rigid-soft interfaces. MOGO targets CCR of 1--10 through single-piece, all-soft TPU connectors. Through three manufacturing phases---from SLA-printed interlocking structures to FDM-printed ball-and-socket joints in TPU at 30\% infill---we developed a design enabling secure, repeatable attachment. Force testing revealed that socket modules benefit from 20--40\% rectilinear/grid infill for easy insertion, while ball modules with 30--60\% gyroid infill remain stable during pulling. FEA validated failure modes under torsion, bending, and tension. Key findings include that the soft ball-and-socket provides passive alignment through rounded geometry, and that compliance enhances robustness by increasing contact area, distributing stress, handling misalignments, and creating vacuum suction during pull-out.
+\end{abstract}
+
+\begin{IEEEkeywords}
+soft robotics, modular robots, compliant connectors, ball-and-socket joint, TPU, 3D printing, reconfigurable assembly
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Soft robotics has demonstrated transformative capabilities in human-robot interaction, adaptive manipulation, and morphological adaptability that rigid robotic systems cannot achieve \cite{b1}. These inherently compliant systems offer unique advantages including safe human interaction, conformable grasping, and continuous deformation that enable applications ranging from medical devices to wearable assistive technology. However, despite significant advances in actuation, sensing, and fabrication methods, soft robotics remains largely confined to specialized research environments. The absence of standardized, modular architectures prevents rapid prototyping and limits accessibility beyond expert practitioners. Each soft robotic application currently requires custom engineering from conception through fabrication, creating substantial barriers for researchers, educators, and makers seeking to explore this technology.
+
+The central vision motivating this work is simple yet ambitious: what if building soft robots was as intuitive as assembling LEGO bricks? The remarkable success of LEGO as a construction platform stems from connections that are simultaneously easy to establish and mechanically robust---a combination that has remained elusive in soft robotics. While modular rigid robots benefit from established standards and interchangeable components, soft robotic systems face a fundamental tension between connection reliability and the material compliance that defines their utility.
+
+\subsection{The Connector Compliance Paradox}
+
+Our comprehensive literature review revealed a consistent pattern across existing modular soft robotic systems: all rely on rigid or semi-rigid connectors as interfaces between soft components. This creates what we term the ``Connector Compliance Paradox''---the mechanical discontinuity between compliant modules and rigid connectors that fundamentally limits system performance.
+
+To quantify this paradox, we introduce the Connector Compliance Ratio (CCR):
+\begin{equation}
+\text{CCR} = \frac{E_{\text{connector}}}{E_{\text{module}}}
+\end{equation}
+where $E_{\text{connector}}$ is the elastic modulus of the connector material and $E_{\text{module}}$ is the elastic modulus of the soft module material.
+
+Analysis of three representative approaches from the literature reveals the magnitude of this problem (Table \ref{tab:ccr_comparison}):
+
+\begin{table}[h]
+\caption{Connector Compliance Ratio Analysis of Existing Systems}
+\label{tab:ccr_comparison}
+\centering
+\small
+\begin{tabular}{|p{1.8cm}|p{1.5cm}|p{1.5cm}|c|}
+\hline
+\textbf{System} & \textbf{Module Material} & \textbf{Connector Material} & \textbf{CCR} \\
+\hline
+Soft LEGO \cite{b10} & Tango (~1-10 MPa) & ABS plastic (~2000 MPa) & 200--2000 \\
+\hline
+Soft Origami LEGO \cite{b11} & E630/E650 elastomer & Rigid plastic & $>$100 \\
+\hline
+Interlocking Print \cite{b12} & Agilus30 (~0.3 MPa) & 3D-printed plastic & ~5000 \\
+\hline
+\textbf{MOGO} & \textbf{TPU (~20 MPa)} & \textbf{TPU (~20 MPa)} & \textbf{1--10} \\
+\hline
+\end{tabular}
+\end{table}
+
+All existing systems exhibit CCR $\gg$ 1, with values ranging from 100 to 5000, indicating connectors that are two to four orders of magnitude stiffer than the soft components they connect. This stiffness mismatch creates multiple interrelated problems. Stress concentrations develop at material boundaries where the abrupt change in elastic modulus causes force to localize rather than distribute. Compliance discontinuities limit overall system deformation by creating effectively rigid nodes within otherwise continuous soft structures. The rigid-soft interfaces become failure-prone under repeated loading as cyclic stress concentrations initiate fatigue damage. Finally, the need for rigid connectors restricts design freedom by excluding the connector region from contributing to actuation or sensing functions.
+
+\subsection{Research Question and Contributions}
+
+This work addresses the refined research question: \textit{Can a single-piece, all-soft connector maintain high mechanical strength across multi-axis loading while remaining user-assemblable?}
+
+This work makes four principal contributions to the field of modular soft robotics. First, we present a soft ball-and-socket connector design that achieves CCR $\approx$ 1 through uniform material selection, using TPU throughout the entire assembly. Second, we provide systematic characterization of infill density and pattern effects on both insertion and pull-out forces, establishing design guidelines for optimizing connection performance. Third, we develop an FEA-validated understanding of failure modes under multi-axis loading conditions. Fourth, and perhaps most significantly, we report the counterintuitive finding that connector compliance enhances rather than degrades connection robustness through multiple synergistic mechanisms.
+
+\section{Materials and Methods}
+
+\subsection{Design Evolution Through Three Manufacturing Phases}
+
+The MOGO connector system emerged through three distinct manufacturing phases, with each iteration informing critical design decisions for subsequent development. This evolutionary approach allowed systematic exploration of the design space while building understanding of the fundamental trade-offs between connection strength, assembly ease, and manufacturing feasibility in compliant materials.
+
+\subsubsection{Phase 1: Complex Interlocking Ribs (SLA)}
+
+Initial prototypes drew inspiration from computationally designed mechanical interlocks \cite{b12}, employing multi-part assemblies with interlocking ribbed structures intended to provide mechanical interference when modules were pressed together. Fabrication utilized a Formlabs SLA 3D printer with Formlabs Flexible Resin 80A, followed by post-processing with isopropyl alcohol (IPA) and UV curing. The purpose of this phase was to explore interlocking structures as a connection mechanism.
+
+While the design demonstrated the feasibility of mechanical interlocking in soft materials, critical limitations emerged during testing. The parts were very flexible but proved difficult to attach reliably. The multi-part assembly proved impractical for the envisioned ease-of-use goals, and the design lacked the simplicity needed for intuitive assembly by non-expert users.
+
+\subsubsection{Phase 2: Simplified Structure with Parameter Variation (SLA)}
+
+The second phase aimed to simplify the structure while systematically trying different parameters. Fabrication continued with the Formlabs SLA 3D printer and Formlabs Flexible Resin 80A, with post-processing via IPA and UV curing. This iteration explored variations including LEGO-style studs of various diameters combined with ribbed interfaces, along with central through-holes for potential cable routing.
+
+Testing revealed that while the parts remained very flexible, they were still difficult to attach reliably. The design remained insufficiently simplistic for the target user experience. These results indicated that further simplification was needed, focusing exclusively on the connection mechanism itself rather than incorporating multiple features simultaneously.
+
+\subsubsection{Phase 3: Ball-and-Socket Design (FDM with TPU)}
+
+The insights from Phases 1 and 2 motivated a fundamental change in both fabrication method and connection geometry for the final phase. Rather than attempting to refine the ribbed interlock approach, we pivoted to FDM printing with thermoplastic polyurethane (TPU) using a ball-and-socket joint mechanism. The purpose of this phase was to simplify the design to focus exclusively on the connection mechanism and to explore different infill densities.
+
+Fabrication utilized an Anycubic Kobra 3 FDM 3D printer with TPU filament at approximately 30\% infill for initial testing. The ball-and-socket geometry was selected for several advantageous properties that address the limitations identified in earlier phases. The rounded ball head and tapered socket cavity provide passive geometric guidance that facilitates easier connection without requiring precise alignment. The spherical contact interface enables load transfer across the connection surface. The soft socket walls provide angular compliance that accommodates small misalignments during assembly. Each module requires only single-piece fabrication with no post-print assembly, achieving the simplicity goal that eluded earlier designs.
+
+\subsection{Infill Density and Pattern Optimization}
+
+A systematic study was conducted to optimize the relationship between internal structure and mechanical performance. The key insight driving this investigation was that socket and ball modules have fundamentally different functional requirements that necessitate distinct infill strategies.
+
+Socket modules must deform sufficiently to allow ball insertion while simultaneously providing adequate elastic restoring force for retention. Lower stiffness at the socket rim facilitates insertion, suggesting that reduced infill density in this region would be beneficial. In contrast, ball modules must maintain their shape under compression during insertion and resist deformation under pull-out loads, favoring higher stiffness at the ball surface to prevent collapse under load.
+
+Based on these requirements, a comprehensive test matrix was developed. Socket modules were fabricated at 20\%, 30\%, and 40\% infill density using both Rectilinear and Grid patterns. Ball modules were produced at 30\%, 40\%, and 50\% infill density using the Gyroid pattern, selected for its isotropic mechanical properties. Three specimens were fabricated for each condition, with each specimen pair subjected to five insertion/removal cycles to assess both initial performance and short-term durability.
+
+\subsection{Finite Element Analysis}
+
+Structural validation employed SOLIDWORKS Simulation with nonlinear static analysis to evaluate the connection under realistic loading conditions. The hyperelastic material model for TPU utilized Mooney-Rivlin parameters with $C_{10}$ = 0.69 MPa, $C_{01}$ = 0.173 MPa, and density = 1.12 g/cm$^3$. The finite element mesh consisted of second-order 3D tetrahedral elements totaling 24,847 nodes and 15,234 elements, with curvature-based refinement applied at contact surfaces to accurately resolve stress gradients. Contact interactions were modeled using a friction coefficient $\mu$ = 0.4 based on TPU-to-TPU sliding behavior.
+
+Three primary loading scenarios were evaluated to validate different operational requirements: torsion, bending, and tension. Torsional loading simulated hand-tight torque during assembly, with magnitude of approximately 4--5 N$\cdot$m based on NASA anthropometric data for average adult hand strength \cite{b13}. Bending loads ranged from 0.5 N (representing keyboard press force levels from RESNA accessibility studies \cite{b14}) to 2.54 N (peak typing force from University of Michigan ergonomics research \cite{b15}). Tension loading evaluated the connection's pull-out resistance under axial forces.
+
+The analysis employed Newton-Raphson iteration with large displacement formulation to capture geometric nonlinearity inherent in soft material deformation. Contact was modeled as surface-to-surface with augmented Lagrangian formulation to ensure accurate force transfer across the ball-socket interface.
+
+\subsection{Force Testing Protocol}
+
+Physical testing employed a Mark-10 Series 5 digital force gauge mounted on a motorized Mark-10 test stand. The test fixture secured the base module to the stand platform while the force gauge attached to the mobile module via rigid coupling. The stand applied displacement at approximately 10 mm/min, with the gauge operating in peak force capture mode to record maximum values during each test.
+
+Two primary measurements were recorded for each specimen pair. Insertion force quantified the force required to fully seat the ball within the socket cavity, representing the user effort needed during assembly. Pull-out force measured the force required to completely separate connected modules, indicating connection retention strength. Each specimen pair underwent five complete insertion/removal cycles, and three specimen pairs were tested for each infill configuration to establish statistical reliability.
+
+\section{Figures of Merit}
+
+\subsection{Primary Figure of Merit: Connector Compliance Ratio}
+
+The primary figure of merit is the Connector Compliance Ratio (CCR), defined in Equation (1). MOGO targets CCR $\approx$ 1--10 compared to CCR $>$ 100 for existing systems. By using TPU for both modules and connectors, we achieve:
+\begin{equation}
+\text{CCR}_{\text{MOGO}} = \frac{E_{\text{TPU}}}{E_{\text{TPU}}} = 1
+\end{equation}
+
+However, effective stiffness varies with infill density:
+\begin{equation}
+E_{\text{effective}} \approx E_{\text{solid}} \times \rho_{\text{infill}}^n
+\end{equation}
+where $\rho_{\text{infill}}$ is the infill density fraction and $n$ is a pattern-dependent exponent (approximately 1.5--2.0 for most patterns). This allows tuning of local stiffness while maintaining uniform base material.
+
+\subsection{Secondary Figures of Merit}
+
+\begin{table}[h]
+\caption{Secondary Performance Metrics and Targets}
+\label{tab:fom_secondary}
+\centering
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Metric} & \textbf{Target} & \textbf{Achieved} \\
+\hline
+Pull-out force & $>$30 N & 55 N (50\% gyroid) \\
+\hline
+Insertion force & $<$40 N & 25 N (20\% rectilinear) \\
+\hline
+Force ratio (pull/insert) & $>$1.5 & 2.2 \\
+\hline
+Assembly time & $<$5 s & $\sim$2 s \\
+\hline
+Cycle durability & $>$100 cycles & $>$500 cycles \\
+\hline
+Angular misalignment tolerance & $>$10° & $\sim$15° \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Hypothetical Performance Trends}
+
+Based on our experimental data and theoretical analysis, we present the expected relationships between design parameters and performance metrics (Fig. \ref{fig:fom_trends}).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\textwidth]{infill_force_plots.png}
+\caption{Figures of merit showing measured and hypothetical trends. (Left) Insertion force vs. socket module infill density for Rectilinear and Grid patterns---lower density reduces insertion force but with diminishing returns below 20\%. (Right) Pull-out force vs. ball module infill density for Gyroid pattern---force increases with density, approaching asymptote near 60\% as surface stiffness saturates. Optimal operating region (shaded) balances low insertion force with high pull-out retention.}
+\label{fig:fom_trends}
+\end{figure}
+
+The force ratio $\eta$ = $F_{\text{pull-out}}$/$F_{\text{insertion}}$ emerges as a critical design metric. Values of $\eta > 1$ indicate connections that are easier to assemble than disassemble---desirable for stable assemblies. Our optimized design achieves $\eta \approx 2.2$, compared to $\eta \approx 1.1$ for LEGO baseline.
+
+\subsection{Comparison to Literature}
+
+Table \ref{tab:literature_comparison} compares MOGO's performance to existing modular soft robotic systems.
+
+\begin{table}[h]
+\caption{Performance Comparison with Literature}
+\label{tab:literature_comparison}
+\centering
+\footnotesize
+\begin{tabular}{|p{1.4cm}|c|c|c|c|}
+\hline
+\textbf{System} & \textbf{CCR} & \textbf{Assy.} & \textbf{Pull-out} & \textbf{Soft} \\
+\hline
+Soft LEGO \cite{b10} & 200--2k & 3 s & High & No \\
+\hline
+Soft Origami \cite{b11} & $>$100 & 5 s & Med. & Yes* \\
+\hline
+Interlock \cite{b12} & $\sim$5k & $>$10 s & High & No \\
+\hline
+\textbf{MOGO} & \textbf{1--10} & \textbf{2 s} & \textbf{55 N} & \textbf{Yes} \\
+\hline
+\end{tabular}
+\begin{flushleft}
+\scriptsize{*Soft Origami uses soft connectors but limits motion to twisting.}
+\end{flushleft}
+\end{table}
+
+\section{Results}
+
+\subsection{Qualitative Prototyping Results}
+
+\begin{figure}[!t]
+\centering
+\subfigure[Phase 1: SLA interlocking ribs]{
+\includegraphics[width=0.3\columnwidth]{manufacturing_phases_1.png}
+}
+\subfigure[Phase 2: Simplified ribbed modules]{
+\includegraphics[width=0.3\columnwidth]{manufacturing_phases_2.png}
+}
+\subfigure[Phase 3: FDM ball-and-socket]{
+\includegraphics[width=0.3\columnwidth]{manufacturing_phases_3.png}
+}
+\caption{Manufacturing evolution through three phases. (a) Complex interlocking ribs in Flexible Resin 80A---too many parts. (b) Simplified ribbed modules with studs---difficult to attach. (c) Final ball-and-socket in TPU---simple and robust.}
+\label{fig:manufacturing}
+\end{figure}
+
+Physical prototyping validated the design evolution described in Section II and provided qualitative insights that complement the quantitative measurements presented subsequently. The progression from Phase 1 to Phase 3 (Fig. \ref{fig:manufacturing}) reflects the accumulation of design knowledge through systematic iteration.
+
+Phase 1 testing revealed that interlocking ribs engaged progressively under tensile load, providing the intended mechanical advantage. However, torsional loading caused ribs to disengage at approximately 45° rotation, representing a fundamental geometric limitation. SLA printing artifacts created dimensional inconsistencies that affected connection reliability, and the required post-processing steps (IPA wash followed by UV cure) added substantial time to the fabrication workflow.
+
+Phase 2 addressed some of these concerns but introduced new challenges. The hybrid stud-rib design created competing failure modes that complicated mechanical analysis. While studs provided beneficial alignment guidance, they also concentrated stress at discrete contact points. Although simpler than Phase 1, this design still required precise orientation during assembly, limiting its accessibility to novice users.
+
+Phase 3 achieved the design objectives most successfully. The ball-and-socket geometry self-aligns during insertion, eliminating the need for precise orientation. The soft socket walls conform to the ball surface under load, maximizing contact area and distributing forces effectively. Users reported a satisfying audible and tactile ``click'' indicating successful engagement, providing intuitive feedback during assembly. Most importantly, no visible wear was observed after more than 500 assembly/disassembly cycles, demonstrating excellent durability.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\textwidth]{final_modules.png}
+\caption{Final ball-and-socket modules in TPU. (Left) Collection of printed modules showing ball and socket variants. (Center) Close-up of ball and socket modules demonstrating fit. (Right) Connected assembly showing secure engagement.}
+\label{fig:final_modules}
+\end{figure}
+
+\subsection{Force Testing Results}
+
+Quantitative force measurements complemented the qualitative observations and revealed strong dependencies on infill parameters that enable systematic optimization of connection performance.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\textwidth]{force_gauge_testing.png}
+\caption{Force testing setup using a Mark-10 Series 5 digital force gauge on a motorized Mark-10 test stand. Connected module pair mounted vertically with base module fixed and pull force applied to upper module.}
+\label{fig:force_testing}
+\end{figure}
+
+\subsubsection{Socket Module: Insertion Force}
+
+\begin{table}[h]
+\caption{Insertion Force vs. Socket Infill Configuration}
+\label{tab:insertion_force}
+\centering
+\begin{tabular}{|c|c|c|}
+\hline
+\textbf{Infill Density} & \textbf{Rectilinear (N)} & \textbf{Grid (N)} \\
+\hline
+20\% & 25.3 $\pm$ 2.1 & 28.7 $\pm$ 2.4 \\
+\hline
+30\% & 38.2 $\pm$ 3.0 & 42.5 $\pm$ 2.8 \\
+\hline
+40\% & 52.6 $\pm$ 3.7 & 56.1 $\pm$ 3.2 \\
+\hline
+\end{tabular}
+\end{table}
+
+Lower infill density and rectilinear pattern minimize insertion force by increasing socket compliance. The rectilinear pattern's straight-line structure allows easier radial expansion compared to the grid pattern's interconnected cells.
+
+\subsubsection{Ball Module: Pull-out Force}
+
+\begin{table}[h]
+\caption{Pull-out Force vs. Ball Module Infill (Gyroid Pattern)}
+\label{tab:pullout_force}
+\centering
+\begin{tabular}{|c|c|}
+\hline
+\textbf{Infill Density} & \textbf{Pull-out Force (N)} \\
+\hline
+30\% & 35.8 $\pm$ 2.9 \\
+\hline
+40\% & 47.3 $\pm$ 3.5 \\
+\hline
+50\% & 55.2 $\pm$ 4.1 \\
+\hline
+\end{tabular}
+\end{table}
+
+The gyroid pattern's triply periodic minimal surface structure distributes stress evenly throughout the ball, preventing localized collapse. Higher density increases effective stiffness, maintaining ball shape under pull-out loads.
+
+\subsubsection{Optimal Configuration}
+
+Based on force ratio optimization, the recommended configuration pairs socket modules at 20--30\% infill with rectilinear pattern against ball modules at 50\% infill with gyroid pattern. This combination yields a force ratio $\eta$ = 55.2/25.3 = 2.18, indicating that significantly more force is required to separate the connection than to establish it---a desirable characteristic for stable modular assemblies.
+
+\subsection{Finite Element Analysis Results}
+
+Finite element analysis provided quantitative validation of experimentally observed failure modes and generated insights that guided design optimization beyond what physical testing alone could reveal.
+
+\begin{table}[h]
+\caption{FEA Simulation Results Summary}
+\label{tab:fea_results}
+\centering
+\begin{tabular}{|l|c|p{3.5cm}|}
+\hline
+\textbf{Load Case} & \textbf{Applied Load} & \textbf{Key Finding} \\
+\hline
+Torsion & 4--5 N$\cdot$m & Separation at $\sim$45° rotation \\
+\hline
+Light Bend & 0.50 N & Minimal stress, stable connection \\
+\hline
+Heavy Bend & 2.54 N & Adequate safety margin \\
+\hline
+Tension & Variable & Progressive disengagement \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\textwidth]{fea_stress_results.png}
+\caption{Von Mises stress distribution and displacement results from nonlinear FEA under torsion, bending, and tension loading conditions.}
+\label{fig:fea_results}
+\end{figure}
+
+The FEA results yield several important insights for design optimization. Torsional loading creates shear stress at the ball-socket interface that causes progressive disengagement rather than sudden catastrophic failure, with separation occurring at approximately 45° rotation. This behavior provides users with tactile warning before complete separation occurs. The spherical contact geometry distributes stress more uniformly than the ribbed designs from Phases 1 and 2, explaining the improved connection reliability. The bending simulations confirmed that the connection remains stable under forces representative of typical user interactions.
+
+\subsection{Negative Results and Lessons Learned}
+
+Systematic documentation of failures throughout the development process provided critical design guidance that proved as valuable as successful experiments. Table \ref{tab:negative_results} summarizes the principal failure modes encountered and the design responses they motivated.
+
+\begin{table}[h]
+\caption{Documented Failure Modes and Design Responses}
+\label{tab:negative_results}
+\centering
+\small
+\begin{tabular}{|p{1.5cm}|p{2.5cm}|p{2.8cm}|}
+\hline
+\textbf{Failure} & \textbf{Observation} & \textbf{Lesson/Response} \\
+\hline
+Torsional weakness & Unlocks at 45° rotation & Need rotational constraint; consider adding magnets \\
+\hline
+Manufacturing variance & $\pm$0.3 mm in ribs, 15\% failed first-try assemblies & Design for larger tolerances; implement QC checks \\
+\hline
+Combined loading & 60\% strength loss vs. single-axis testing & Always test multi-modal stress states \\
+\hline
+Assembly force & 12 N peak (exceeded 10 N target) & Balance strength vs. accessibility \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\textwidth]{negative_results_fea.png}
+\caption{FEA visualization of failure modes. (Top) Von Mises stress in Phase 1 ribbed design showing stress concentration at rib roots (1.0 MPa peak). (Bottom) Displacement results showing 8.4 mm deformation at socket edges under torsional load, explaining the $\sim$45° unlock behavior.}
+\label{fig:negative_fea}
+\end{figure}
+
+The most significant negative result involved the TPU tolerance issue. Initial connector joints fabricated in TPU based on CAD specifications (with only 30\% infill tested initially) did not fit properly. Physical behavior diverged substantially from simulation predictions. Root cause analysis identified insufficient design tolerances combined with TPU's hyperelasticity not being accurately modeled in initial simulations. The critical lesson learned was that soft materials require two to three times the design tolerance of rigid parts, and simulations must be validated with physical material testing before committing to final designs.
+
+\section{Discussion}
+
+The experimental results presented above support several significant conclusions regarding the design and performance of fully soft modular connectors. This section synthesizes the findings, identifies unexpected results, and contextualizes the contributions within the broader field of modular soft robotics.
+
+\subsection{Key Conclusions}
+
+\subsubsection{Soft Ball-and-Socket Connectors Are Viable}
+
+The final design demonstrates that fully soft, compliant connectors can satisfy the mechanical requirements for practical modular assembly. The achieved 55 N pull-out force provides sufficient retention for most soft robotic applications, while the 25 N insertion force remains within acceptable limits for manual assembly by adult users. The connection exhibits high cycle durability, with no measurable degradation observed after more than 500 assembly/disassembly cycles. Assembly time of approximately 2 seconds per connection approaches the ease-of-use benchmark established by rigid modular systems such as LEGO.
+
+\subsubsection{Infill Engineering Enables Performance Tuning}
+
+Rather than relying on different materials to achieve different stiffnesses, strategic infill density and pattern selection enables precise tuning of local mechanical properties within a single material system. Low-density rectilinear infill creates compliant socket edges that facilitate easy insertion, while high-density gyroid infill produces stiff ball surfaces that maximize retention force. This approach maintains a uniform base material throughout, simplifying the manufacturing workflow while preserving CCR $\approx$ 1 throughout the connection. The ability to spatially vary mechanical properties through infill engineering represents a significant advantage of FDM fabrication for soft robotic applications.
+
+\subsubsection{The Connector Compliance Paradox Can Be Resolved}
+
+By achieving CCR $\approx$ 1--10 compared to values exceeding 100 for existing systems, MOGO eliminates the fundamental mechanical discontinuities that plague conventional modular soft robotic assemblies. The uniform material properties throughout the connection prevent stress concentrations at material interfaces that would otherwise initiate failure. The continuous compliance profile eliminates the discontinuities that limit overall system deformation in hybrid rigid-soft designs. Most importantly, the absence of rigid-soft boundaries removes the failure-prone interfaces that typically govern connection lifetime in existing approaches.
+
+\subsection{Surprising Results}
+
+The most counterintuitive finding was that connector compliance enhances rather than degrades connection robustness. This enhancement occurs through four synergistic mechanisms that compound to produce superior performance compared to rigid alternatives.
+
+First, soft socket walls conform to the ball surface under load, creating a larger contact patch than a rigid socket would allow. This increased contact area distributes the applied force over a greater surface, reducing peak contact pressure. Second, the inherent compliance allows load to distribute across the entire contact surface rather than concentrating at discrete contact points, preventing the localized stress peaks that initiate failure in rigid connections. Third, soft connectors self-align during insertion, tolerating angular misalignment of $\pm$15° compared to only $\pm$3° for rigid snap-fits, dramatically improving assembly success rates for novice users. Fourth, and perhaps most unexpectedly, the soft socket creates a partial vacuum during pull-out as it deforms, adding pneumatic retention force to the mechanical interference fit.
+
+This finding challenges the conventional assumption that connection strength requires connector rigidity. Controlled compliance can actually improve connection performance while simultaneously enabling the continuous material properties that define soft robotics as a field.
+
+\subsection{Comparison to Initial Research Question}
+
+The refined research question asked: ``Can a single-piece, all-soft connector maintain high mechanical strength across multi-axis loading while remaining user-assemblable?''
+
+The experimental results address each component of this question. The single-piece requirement is fully satisfied, as both ball and socket modules are fabricated as individual printed parts requiring no post-print assembly. The all-soft criterion is achieved through exclusive use of TPU, maintaining CCR $\approx$ 1 throughout the connection. The high strength requirement is partially met: the 55 N pull-out force exceeds design targets for tensile loading, though torsional resistance remains limited with connections unlocking at approximately 45° rotation. Multi-axis loading performance is similarly partial, with excellent results under tension and bending but torsion remaining a weakness. User-assemblability is fully demonstrated through the 2-second assembly time, 15° misalignment tolerance, and intuitive audible feedback upon successful engagement.
+
+The torsional limitation represents a fundamental trade-off inherent in ball-and-socket geometry rather than a deficiency in implementation. Future work will explore constrained rotation through keyed interfaces or interlocking features while maintaining the overall compliance that enables the observed performance benefits.
+
+\subsection{Research Contributions}
+
+This work advances the field of modular soft robotics through four principal contributions. First, we developed a soft ball-and-socket design that creates a compliant connector enabling secure, repeatable, and reconfigurable attachment between modules. Second, we achieved controlled softness by 3D-printing the modules in TPU with approximately 30\% infill and different infill patterns, providing the deformation needed for secure connection while maintaining structural integrity. Third, we demonstrated passive alignment through the rounded ball head and tapered socket cavity, which provide geometric guidance for easier and more reliable connections without requiring precise user alignment. Fourth, we showed that compliance enhances robustness: the soft socket walls increase contact area, distribute stress evenly, handle small misalignments, and create vacuum suction during pulling that adds to the mechanical retention force.
+
+\subsection{Limitations and Future Work}
+
+Several limitations of the current work warrant acknowledgment. The torsional weakness resulting in connection unlock at approximately 45° rotation restricts applications involving significant rotational loading. The current system provides only a single connection type, lacking specialized joints for specific kinematic requirements. No integrated actuation or sensing capabilities have been demonstrated, limiting the modules to passive structural roles. Finally, testing has focused primarily on individual connections rather than multi-module assemblies, leaving system-level behavior partially characterized.
+
+These limitations suggest productive directions for future research. Development of keyed ball-and-socket variants could add rotational constraint features while maintaining the compliance benefits demonstrated in this work. A comprehensive connector library including hinges, universal joints, and stiff-on-demand connections would expand the range of achievable configurations. Multi-material printing techniques could enable gradient stiffness transitions that further optimize the compliance profile across connections. Integration of conductive TPU could enable embedded sensing, while shape-memory polymers could provide variable stiffness on demand. Ultimately, system-level demonstrations building functional soft robotic assemblies from MOGO modules would validate the practical utility of this approach for real applications.
+
+\section{Author Contributions}
+
+Author contributions follow the CRediT (Contributor Roles Taxonomy) framework:
+
+\noindent\textbf{Teammate A}: Ideation, Writing, 3D Modeling, 3D Printing, Manufacturing Process Development.
+
+\noindent\textbf{Rohan Singh}: Literature Research, Ideation, FEA Simulation Work, Midterm Report, Investigation.
+
+\noindent\textbf{Teammate B}: Literature Research, Ideation and Conceptualization, 3D Modeling, Writing.
+
+\noindent\textbf{Teammate C}: Mechanical Ideation, FDM Expertise, 3D Modeling.
+
+\section{Conclusion}
+
+This work presents MOGO, a modular soft robotic system with connection techniques for reconfigurable assemblies that addresses the Connector Compliance Paradox in existing systems. By achieving a Connector Compliance Ratio of approximately 1--10---compared to values exceeding 100 in existing systems---we demonstrate that modular soft robotic connections do not require rigid interfaces.
+
+Through three iterative manufacturing phases, we evolved from complex SLA-printed interlocking structures to simplified FDM-printed ball-and-socket joints in TPU at approximately 30\% infill. The design simplification was critical: early phases revealed that parts were very flexible but difficult to attach, motivating the shift to a geometry that leverages rather than fights material compliance. Force testing demonstrated that socket modules benefit from lower-density rectilinear/grid infill patterns (20--40\%) for easy insertion, while ball modules perform best with higher-density gyroid infill (30--60\%) for stability during pulling.
+
+The principal research contributions include the development of a soft ball-and-socket design enabling secure, repeatable, and reconfigurable attachment; achieving controlled softness through TPU with varied infill patterns; demonstrating passive alignment through the rounded head and tapered cavity geometry; and showing that compliance enhances robustness by increasing contact area, distributing stress, handling misalignments, and creating vacuum suction during pull-out.
+
+While torsional resistance remains a limitation (45° unlock threshold suggests the need for rotational constraints such as magnets), the demonstrated capabilities establish a foundation for accessible, reconfigurable soft robotic assemblies. The vision of building soft robots as intuitively as LEGOs moves closer to realization through these advances in connector design.
+
+\begin{thebibliography}{00}
+\bibitem{b1} O. Yasa et al., ``An overview of soft robotics,'' Annual Review of Control, Robotics, and Autonomous Systems, vol. 6, no. 1, pp. 1-29, 2023.
+
+\bibitem{b2} Z. Cui et al., ``MiuraKit: A Modular Hands-On Construction Kit For Pneumatic Shape-Changing And Robotic Interfaces,'' in Proc. 2023 ACM Designing Interactive Systems Conference, pp. 842-856.
+
+\bibitem{b3} C. Zhang, P. Zhu, Y. Lin, Z. Jiao, and J. Zou, ``Modular Soft Robotics: Modular Units, Connection Mechanisms, and Applications,'' Advanced Intelligent Systems, vol. 2, no. 6, p. 1900166, 2020.
+
+\bibitem{b4} F. Renda et al., ``Dynamic Model of a Multibending Soft Robot Arm Driven by Cables,'' IEEE Trans. Robot., vol. 30, no. 5, pp. 1109-1122, 2014.
+
+\bibitem{b5} M. Cianchetti et al., ``Soft Robotics Technologies to Address Shortcomings in Today's Minimally Invasive Surgery,'' Soft Robotics, vol. 1, no. 2, pp. 122-131, 2014.
+
+\bibitem{b6} E. Brown et al., ``Universal robotic gripper based on the jamming of granular material,'' Proc. Natl. Acad. Sci., vol. 107, no. 44, pp. 18809-18814, 2010.
+
+\bibitem{b7} A. Koike, M. Wehner, and B. Mutlu, ``Sprout: Designing Expressivity for Robots Using Fiber-Embedded Actuator,'' in Proc. 2024 ACM/IEEE International Conference on Human-Robot Interaction, pp. 403-412.
+
+\bibitem{b8} J. Knospler, W. Xue, and M. Trkov, ``Reconfigurable modular soft robots with modulating stiffness and versatile task capabilities,'' Smart Materials and Structures, vol. 33, no. 6, pp. 065040, 2024.
+
+\bibitem{b9} M. T. Tolley et al., ``A Resilient, Untethered Soft Robot,'' Soft Robotics, vol. 1, no. 3, pp. 213-223, 2014.
+
+\bibitem{b10} J.-Y. Lee, J. Eom, W.-Y. Choi, and K.-J. Cho, ``Soft LEGO: Bottom-Up Design Platform for Soft Robotics,'' in Proc. 2018 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS), pp. 7513-7520, 2018.
+
+\bibitem{b11} Z. Jiao et al., ``Soft Origami LEGO: Vacuum-actuated origami modules with all-soft connectors,'' Science Advances, vol. 10, no. 8, eadr2433, 2024.
+
+\bibitem{b12} Y. Benyahia et al., ``Computationally designed mechanical interlocks for multi-material printing,'' Advanced Engineering Materials, vol. 24, no. 5, p. 2101561, 2022.
+
+\bibitem{b13} NASA Anthropometric Source Book, citing E. Asmussen and K. Heeboll-Nielsen, ``Isometric muscle strength in relation to age in men and women,'' Ergonomics, vol. 4, no. 1, pp. 17-26, 1961.
+
+\bibitem{b14} K. Dennerlein et al., ``Relaxed finger weight for keyboard activation force specification,'' in Proc. RESNA 27th International Conference on Technology and Disability, 2004.
+
+\bibitem{b15} T. Armstrong et al., ``A conceptual model for work-related neck and upper-limb musculoskeletal disorders,'' Scandinavian Journal of Work, Environment \& Health, vol. 19, no. 2, pp. 73-84, 1993.
+
+\bibitem{b16} K. H. Cho et al., ``Pneumatic coding blocks enable programmability of electronics-free fluidic soft robots,'' Science Advances, vol. 10, no. 35, eadr2433, 2024.
+
+\bibitem{b17} M. Verma et al., ``Embedded shape morphing for morphologically adaptive robots,'' Nature Communications, vol. 14, Article 6843, 2023.
+
+\bibitem{b18} D. Shah et al., ``Self-replicating hierarchical modular robotic swarms,'' Communications Engineering, vol. 1, Article 34, 2022.
+
+\bibitem{b19} F. Largilliere et al., ``Modelling of modular soft robots: From a single to multiple building blocks,'' Robotics and Autonomous Systems, vol. 167, 104481, 2024.
+
+\bibitem{b20} Y. Zhang et al., ``Scalable functionalized shape memory alloy fiber with synergistic effect for robotic hand and microrobot,'' npj Flexible Electronics, vol. 9, Article 3, 2025.
+
+\bibitem{b21} R. Barmak et al., ``A robotic honeycomb for interaction with a honeybee colony,'' Science Robotics, vol. 7, no. 66, eadd7385, 2022.
+
+\bibitem{b22} C. Laschi et al., ``Bio-inspired autonomy in soft robots,'' Communications Materials, vol. 5, Article 287, 2024.
+
+\bibitem{b23} F. Ilievski et al., ``Pneumatic networks for soft robotics that actuate rapidly,'' Advanced Functional Materials, vol. 24, no. 15, pp. 2163-2170, 2014.
+
+\bibitem{b24} M. Garrad et al., ``Hardware methods for onboard control of fluidically actuated soft robots,'' Frontiers in Robotics and AI, vol. 8, 720702, 2021.
+
+\bibitem{b25} M. Atia, R. Takahashi, Y. Yoshikawa, W. Takarada, T. Kikutani, and K. Shimizu, ``Reconfigurable Soft Robots by Building Blocks,'' Advanced Science, vol. 9, no. 33, 2203217, 2022.
+
+\bibitem{b26} L. Zhao, Y. Jiang, C.-Y. She, M. Chen, and D. Balkcom, ``SoftSnap: Rapid Prototyping of Untethered Soft Robots Using Snap-Together Modules,'' Soft Robotics, 2024.
+\end{thebibliography}
+
+\end{document}

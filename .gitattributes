@@ -1,0 +1,7 @@
+* text=auto
+*.ipynb linguist-documentation
+*.png binary
+*.jpg binary
+*.pdf binary
+*.npy binary
+*.npz binary

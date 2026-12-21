@@ -1,0 +1,10 @@
+autoregressive_training: true
+optimizer_name: Adam
+optimizer_config:
+  lr: 0.001
+  betas: !!python/tuple [0.9, 0.999]
+  weight_decay: 1.0e-05
+lr_scheduler_name: ReduceLROnPlateau
+lr_scheduler_config: {mode: min, factor: 0.5, patience: 3, min_lr: 1.0e-06, verbose: true}
+n_epochs: 22
+batch_size: 64

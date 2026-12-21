@@ -1,0 +1,4 @@
+input_dim: 5
+output_dim: 1
+hidden_dims: [128, 128, 128]
+dropout_rate: 0.15

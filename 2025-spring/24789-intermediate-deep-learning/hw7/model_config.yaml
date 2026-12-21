@@ -1,0 +1,4 @@
+input_size: 200
+latent_size: 10
+hidden_sizes_encoder: [128, 64]
+hidden_sizes_decoder: [64, 128]

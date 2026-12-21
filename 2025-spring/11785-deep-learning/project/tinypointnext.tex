@@ -1,0 +1,541 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% ============================================================================
+% TinyPointNeXt -- IEEE Conference Format
+% (reformatted from the original NeurIPS-style final report)
+%
+% FIGURES (all in ./figures/, extracted from the original report PDF):
+%   fig1_overview.png     - Overview of dynamic object segmentation
+%   fig2_pipeline.png     - Full processing pipeline (Dynablox -> TinyPointNeXt)
+%   fig3_baseline.png     - Baseline PointNeXt-S architecture
+%   fig4_arch12.png       - Model Architecture 1 & 2 (reduced MLP width)
+%   fig5_arch3.png        - Model Architecture 3 (5 SA blocks)
+%   fig6_arch4.png        - Model Architecture 4 (4 SA blocks)
+%   fig7_arch5.png        - Model Architecture 5 (1 SA layer)
+%   fig8_clusters_a.png   - Human vs. false-positive cluster examples
+%   fig9_clusters_b.png   - Human vs. false-positive cluster examples
+%   fig10_accuracy.png    - Overall accuracy across variants / HeliMOS
+%   fig11_runtime.png     - Run time (ms) and parameters (M) across variants
+% ============================================================================
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\graphicspath{{figures/}{./}}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{hyperref}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{TinyPointNeXt: Reducing Model Parameters for\\Efficient Dynamic Object Segmentation}
+
+\author{
+\IEEEauthorblockN{Rohan Singh, Teammate, Teammate}
+\IEEEauthorblockA{Carnegie Mellon University\\
+Pittsburgh, PA, USA}
+}
+
+\maketitle
+
+\begin{abstract}
+TinyPointNeXt is an implementation and analysis of PointNeXt, a modern architecture for 3D point cloud processing that significantly improves upon the classical PointNet++ framework. The application of TinyPointNeXt develops an efficient variant for dynamic object segmentation and human detection in point clouds. We demonstrate that through strategically designed training procedures and architectural enhancements, PointNeXt can achieve state-of-the-art performance in real-time human classification of dynamic point cloud data despite its relatively simple design. Our work includes a systematic study of data augmentation techniques, optimization strategies, and model scaling approaches that collectively boost performance on standard benchmarks. Our approach integrates into a complete pipeline for dynamic environment understanding: raw point cloud data and sensor inputs are processed through Dynablox to generate dynamic clusters, which TinyPointNeXt then classifies. False positive clusters are filtered out, enabling accurate visualization of the dynamic environment. Through extensive experimentation on the HeliMOS dataset along with our specialized human detection dataset (comprising 4{,}614 human cluster files and 2{,}397 false positive clusters), we demonstrate the versatility of our approach. Our human detection dataset includes an additional challenging test set of 5{,}751 files featuring people holding or pushing objects, allowing us to evaluate robustness in complex scenarios. Our ablation studies provide insights into the contributions of each proposed component, highlighting the significance of improved training strategies and architectural modifications in point cloud processing networks.
+\end{abstract}
+
+\begin{IEEEkeywords}
+point cloud processing, dynamic object segmentation, human detection, PointNeXt, model efficiency, LiDAR, deep learning
+\end{IEEEkeywords}
+
+\section{Overview and Context}
+
+\subsection{Motivation}
+Three-dimensional (3D) point cloud understanding has emerged as a critical area in computer vision with applications spanning autonomous driving, robotics, augmented reality, and industrial automation. Despite the proliferation of sophisticated architectures, the classical PointNet++ framework introduced by Qi \emph{et al.}~\cite{b2} established a foundational approach for handling unstructured point cloud data and remains widely used. However, its performance has been overtaken by more complex architectures that introduce specialized design patterns and interaction mechanisms.
+
+Our work is motivated by a key observation: the performance gap between PointNet++ and recent state-of-the-art methods may be largely attributed to training strategies and model scaling rather than fundamental architectural innovations. We challenge the notion that complex architectures are inherently necessary for high-performance point cloud processing by demonstrating that PointNet++ can be significantly enhanced through improved training procedures and strategic architectural modifications.
+
+Dynamic object segmentation is particularly important for several reasons:
+\begin{itemize}
+\item Real-time navigation of dynamic environments in both robotics and autonomous driving applications.
+\item Improved pose estimation and static map reconstruction in modern SLAM pipelines, which can be corrupted by the presence of dynamic objects.
+\item Resource constraints in deployment scenarios requiring efficient models that maintain high accuracy.
+\item Human--robot interaction scenarios that necessitate accurate human detection and tracking.
+\end{itemize}
+
+The significance of our work lies in providing a more nuanced understanding of what truly contributes to performance gains in point cloud processing networks. By revisiting a foundational architecture and systematically exploring improvements, we aim to establish stronger baselines and design principles for the field, while also demonstrating their practical application to human detection tasks.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.48\textwidth]{fig1_overview.png}
+\caption{Overview of dynamic object segmentation in point clouds.}
+\label{fig:overview}
+\end{figure}
+
+\subsection{Objective}
+The primary objectives of our research are:
+\begin{itemize}
+\item To develop TinyPointNeXt, a specialized variant of PointNeXt optimized for human detection in point clouds, demonstrating the practical application of our architectural improvements.
+\item To conduct a systematic study of training strategies for point cloud processing networks, quantifying the impact of various data augmentation techniques and optimization approaches.
+\item To implement and evaluate efficient model scaling strategies that enable PointNeXt to achieve state-of-the-art performance while maintaining computational efficiency, preferably for real-time ($<0.1$~s) inference on dynamic point cloud objects.
+\item To provide comprehensive ablation studies that isolate the contributions of individual components and offer insights for future research.
+\item To integrate our model into an end-to-end pipeline for dynamic environment understanding that works with real-world point cloud data.
+\end{itemize}
+
+Through these objectives, we aim to bridge the performance gap between classical point cloud architectures and more recent proposals, demonstrating that thoughtful improvements to training and scaling strategies can yield significant performance gains without necessitating complex architectural innovations.
+
+\section{Related Work and Background}
+
+\subsection{Literature Review}
+The development of deep learning models for point cloud understanding has progressed significantly since the introduction of PointNet~\cite{b1}, which pioneered the direct processing of point sets using permutation-invariant operations. PointNet++~\cite{b2} extended this approach by introducing hierarchical feature learning through set abstraction, enabling the capture of both local and global geometric structures.
+
+Subsequent approaches have primarily focused on designing sophisticated local operators. Several key directions have emerged:
+
+\textbf{Graph-based methods:} Works such as DGCNN~\cite{b3} and DeepGCN~\cite{b4} leverage graph neural networks to model point relationships, using $k$-nearest neighbors to construct dynamic graphs and extract edge features.
+
+\textbf{Convolution-based methods:} Approaches like PointCNN~\cite{b5} and KPConv~\cite{b6} project points onto pseudo-grids or define kernel points to enable convolution-like operations on irregular point clouds.
+
+\textbf{Attention-based methods:} More recently, Point Transformer~\cite{b7} and Stratified Transformer~\cite{b8} have applied self-attention mechanisms to capture long-range dependencies between points, achieving state-of-the-art results on various benchmarks.
+
+\textbf{Training strategies:} While architectural innovations have received substantial attention, the impact of training strategies has been less thoroughly explored. SimpleView~\cite{b9} demonstrated that training procedures significantly affect performance, but did not systematically study individual components.
+
+\textbf{Model scaling:} Model scaling strategies have been extensively studied in 2D computer vision through works like EfficientNet~\cite{b10} and ConvNeXt~\cite{b11}, which propose principled approaches to scaling network width, depth, and resolution. However, these concepts have not been thoroughly investigated for point cloud networks.
+
+\textbf{Human detection in point clouds:} Previous approaches to human detection in point clouds have often relied on template matching or manually designed features. Recent deep learning methods like~\cite{b13} have shown promise but typically require substantial computational resources, highlighting the need for efficient architectures specialized for this task.
+
+Our work differentiates itself by focusing on the relatively under-explored aspects of training strategies and model scaling rather than proposing new architectural primitives. We systematically study how modern training techniques and scaling strategies can significantly enhance the performance of the classical PointNet++ architecture, with a particular application to efficient human detection.
+
+\subsection{Background}
+
+\subsubsection{Dynamic Object Segmentation}
+Dynamic object segmentation in point clouds is the process of identifying and extracting moving objects from a scene represented as a 3D point cloud. This task is crucial for several applications:
+\begin{itemize}
+\item \textbf{Autonomous driving:} Identifying and tracking dynamic objects such as vehicles, pedestrians, and cyclists.
+\item \textbf{Robotics:} Enabling safe navigation in environments with moving humans or other dynamic obstacles.
+\item \textbf{SLAM (Simultaneous Localization and Mapping):} Improving accuracy by filtering out dynamic objects that can corrupt the static map reconstruction.
+\end{itemize}
+Dynamic objects pose a particular challenge because they cause pose estimation errors and static map reconstruction errors in modern SLAM pipelines. Accurate identification and segmentation of these objects is therefore essential for reliable operation in dynamic environments.
+
+\subsubsection{PointNet++ Architecture}
+PointNet++~\cite{b2} processes point clouds using a hierarchical structure consisting of set abstraction (SA) blocks for encoding and feature propagation (FP) blocks for decoding. The SA block comprises four components:
+\begin{enumerate}
+\item \textbf{Subsampling layer:} Downsamples the input points using farthest point sampling.
+\item \textbf{Grouping layer:} Finds neighboring points within a specified radius for each sampled point.
+\item \textbf{Shared MLPs:} Apply the same MLP to each point's neighborhood features.
+\item \textbf{Pooling layer:} Aggregates neighborhood features using a symmetric function (typically max pooling).
+\end{enumerate}
+This process can be formulated as:
+\begin{equation}
+x_i^{l+1} = R_{j:(i,j)\in N}\left\{ h_\Theta\left( \left[ x_j^l;\, p_j^l - p_i^l \right] \right) \right\}
+\end{equation}
+where $R$ is the reduction function, $N$ represents the neighborhood, $p_i^l$ and $x_i^l$ are the coordinates and features of point $i$ at layer $l$, and $h_\Theta$ denotes the shared MLPs.
+
+While effective, the original PointNet++ architecture faces several limitations:
+\begin{itemize}
+\item The lack of residual connections makes training deeper networks challenging due to vanishing gradients.
+\item The standard MLPs applied to neighborhood features are computationally expensive.
+\item The relatively small model size (typically $<2$M parameters) limits representational capacity.
+\end{itemize}
+
+\subsubsection{PointNeXt}
+PointNeXt~\cite{b12} is a modern enhancement of the PointNet++ architecture that incorporates improved training strategies and architectural modifications. Key improvements include:
+\begin{itemize}
+\item \textbf{Inverted Residual MLP (InvResMLP):} Combines residual connections, separable MLPs, and an inverted bottleneck design for efficient feature extraction.
+\item \textbf{Improved training strategies:} Enhanced data augmentation, optimization techniques, and regularization methods.
+\item \textbf{Efficient scaling:} Principled approach to scaling network width, depth, and receptive field size.
+\end{itemize}
+PointNeXt demonstrates that with appropriate training strategies and architectural modifications, the relatively simple PointNet++ architecture can achieve state-of-the-art performance on various point cloud understanding tasks. This motivates our exploration of further optimizations for dynamic object detection and human classification in point clouds.
+
+\section{Methodology}
+
+\subsection{Model Description}
+Our methodology for developing TinyPointNeXt consists of two main components: training modernization and architecture optimization. We first conduct a systematic study of training strategies, then propose architectural modifications aimed at reducing model parameters while maintaining performance.
+
+\subsubsection{Proposed Solution Pipeline}
+We integrate TinyPointNeXt into a complete pipeline for dynamic environment understanding:
+\begin{enumerate}
+\item \textbf{Input:} Raw point cloud data from Ouster LiDAR (with position $(X, Y, Z)$ and intensity channels) and LiDAR-IMU-INIT state estimates.
+\item \textbf{Dynablox processing:} Extraction of dynamic clusters from the point cloud using Dynablox~\cite{b14}.
+\item \textbf{TinyPointNeXt classification:} Classification of dynamic clusters as either humans or false positives.
+\item \textbf{Post-processing:} Removal of false positive clusters.
+\item \textbf{Output:} Visualization of the dynamic environment with accurately identified humans.
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.48\textwidth]{fig2_pipeline.png}
+\caption{The full processing pipeline, showing the flow from raw point cloud data through Dynablox for cluster extraction, TinyPointNeXt for classification, and finally visualization of the dynamic environment.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsubsection{Baseline: PointNeXt-S Architecture}
+Our baseline model is the PointNeXt-S architecture, which consists of:
+\begin{itemize}
+\item Initial MLP layer that maps input features to a higher-dimensional representation (width~$=32$).
+\item Six Set Abstraction blocks for hierarchical feature learning.
+\item Feature aggregation using global max pooling.
+\item Classification head that outputs human/non-human classification.
+\end{itemize}
+Each Set Abstraction block follows this structure:
+\begin{itemize}
+\item Subsampling layer for point selection.
+\item Grouping layer for neighborhood construction.
+\item Two MLP layers for feature processing.
+\item Max pooling for feature reduction.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.48\textwidth]{fig3_baseline.png}
+\caption{Baseline PointNeXt-S architecture with six Set Abstraction blocks and MLP width of 32.}
+\label{fig:baseline}
+\end{figure}
+
+\subsubsection{TinyPointNeXt Architecture Variants}
+We explore several architectural modifications aimed at reducing model parameters while maintaining performance.
+
+\paragraph{Model Architecture 1 \& 2: Reduced MLP Width}
+\begin{itemize}
+\item Architecture 1: Reduce the MLP width from 32 to 24.
+\item Architecture 2: Further reduce the MLP width from 24 to 16.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.48\textwidth]{fig4_arch12.png}
+\caption{Model Architecture 1 \& 2: reducing the MLP width from 32 to 24 and 16, respectively.}
+\label{fig:arch12}
+\end{figure}
+
+\paragraph{Model Architecture 3 \& 4: Reduced Set Abstraction Blocks}
+\begin{itemize}
+\item Architecture 3: Reduce the number of Set Abstraction blocks from 6 to 5.
+\item Architecture 4: Further reduce the number of Set Abstraction blocks from 5 to 4.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.48\textwidth]{fig5_arch3.png}
+\caption{Model Architecture 3: reducing the number of Set Abstraction blocks from 6 to 5.}
+\label{fig:arch3}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.48\textwidth]{fig6_arch4.png}
+\caption{Model Architecture 4: reducing the number of Set Abstraction blocks from 6 to 4.}
+\label{fig:arch4}
+\end{figure}
+
+\paragraph{Model Architecture 5: Reduced Set Abstraction Layers}
+\begin{itemize}
+\item Architecture 5: Reduce the number of MLP layers in each Set Abstraction block from 2 to 1.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.48\textwidth]{fig7_arch5.png}
+\caption{Model Architecture 5: reducing the number of MLP layers within each Set Abstraction block from 2 to 1.}
+\label{fig:arch5}
+\end{figure}
+
+\subsection{Dataset}
+We evaluate our approach on two datasets: the HeliMOS dataset for dynamic object segmentation and our custom human detection dataset.
+
+\subsubsection{HeliMOS Dataset}
+HeliMOS (Heterogeneous LiDAR Dataset for Moving Object Segmentation)~\cite{b15} is a comprehensive dataset for evaluating dynamic object segmentation in point clouds. We specifically use the HeLiPR KAIST05 sequence, which includes:
+\begin{itemize}
+\item 12{,}188 labeled point clouds.
+\item 1{,}248 seconds of data along a 6{,}878-meter path.
+\item Labels for each point as unlabeled, static, or dynamic.
+\item Point clouds captured at the KAIST Campus.
+\end{itemize}
+The dataset was collected using an Ouster OS2-128 LiDAR sensor and includes a variety of dynamic objects such as pedestrians, cyclists, and vehicles in complex urban environments.
+
+\subsubsection{Custom Human Detection Dataset}
+In addition to the HeliMOS dataset, we collected and labeled a specialized dataset for human detection in point clouds.
+
+\textbf{Clean Training Set:}
+\begin{itemize}
+\item 4{,}614 human cluster files.
+\item 2{,}397 false positive cluster files.
+\item Train/Validation/Test split of 65\%/17.5\%/17.5\%.
+\item Collected at Carnegie Mellon University's Mill 19.
+\end{itemize}
+
+\textbf{Difficult Test Set:}
+\begin{itemize}
+\item 2{,}430 human cluster files.
+\item 3{,}321 false positive cluster files.
+\item Includes challenging cases with people holding or pushing objects.
+\item Collected at Scaife Drone Arena.
+\end{itemize}
+
+Each cluster in the dataset consists of a point cloud segment with 3D coordinates $(X, Y, Z)$ and intensity values. The human clusters contain points representing a human figure, while the false positive clusters contain points from non-human objects that were initially detected as dynamic by the Dynablox algorithm.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.30\textwidth]{fig8_clusters_a.png}\\[2pt]
+\includegraphics[width=0.44\textwidth]{fig9_clusters_b.png}
+\caption{Examples of human clusters and false positive clusters from the custom human detection dataset.}
+\label{fig:clusters}
+\end{figure}
+
+\subsection{Evaluation Metrics}
+We evaluate the performance of our models using the following metrics:
+\begin{itemize}
+\item \textbf{Overall Accuracy (OA):} The proportion of correctly classified samples across all classes.
+\begin{equation}
+\mathrm{OA} = \frac{\text{Number of correctly classified samples}}{\text{Total number of samples}}
+\end{equation}
+\item \textbf{Class-specific Accuracy:} The proportion of correctly classified samples for each class (human and false positive).
+\begin{equation}
+\mathrm{Accuracy_{class}} = \frac{\text{Correctly classified samples in class}}{\text{Total number of samples in class}}
+\end{equation}
+\item \textbf{Model Parameters (M):} The total number of trainable parameters in the model, measured in millions.
+\item \textbf{Run Time (ms):} The average inference time per sample, measured in milliseconds.
+\end{itemize}
+These metrics allow us to evaluate both the classification performance and computational efficiency of our models, which is crucial for applications requiring real-time processing.
+
+\subsection{Training Procedure}
+
+\subsubsection{HeliMOS Dataset Ablation Study}
+For the HeliMOS dataset, we perform an ablation study on data augmentation techniques using the default PointNeXt-S architecture. We evaluate the following augmentation strategies:
+\begin{itemize}
+\item \textbf{No augmentation:} Training with the original point clouds without any modifications.
+\item \textbf{Geometric augmentation:} Random rotation, scaling, and translation.
+\item \textbf{Noise augmentation:} Adding random noise to point coordinates.
+\item \textbf{Sampling augmentation:} Random subsampling of points from the original point cloud.
+\item \textbf{Combination:} Applying all the above augmentation techniques together.
+\end{itemize}
+
+\subsubsection{Custom Human Dataset Ablation Study}
+For the custom human detection dataset, we perform a comprehensive ablation study on architectural modifications. We evaluate 48 different configurations by varying:
+\begin{itemize}
+\item Training Batch Size: 16, 32.
+\item Validation Batch Size: 4, 8, 16, 32.
+\item Encoder Width: 32 (default), 24, 16.
+\item Encoder Blocks: 6 (default), 5, 4.
+\item Set Abstraction Layers: 2 (default), 1.
+\end{itemize}
+
+\begin{table}[h]
+\caption{Configuration space for the custom human dataset ablation study.}
+\label{tab:config}
+\centering
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}p{1.1cm}p{1.3cm}p{1.1cm}p{0.9cm}p{1.0cm}p{1.0cm}@{}}
+\toprule
+Training Batch Size & Validation Batch Size & Encoder Width & Encoder Blocks & SA Layers & Total Configs \\
+\midrule
+16, 32 & 4, 8, 16, 32 & 32, 24, 16 & 6, 5, 4 & 2, 1 & 48 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Loss Function and Optimization}
+For model optimization, we utilized a Smooth Cross-Entropy loss function that incorporates label smoothing to improve model generalization and prevent overconfidence. Given predicted logits $p \in \mathbb{R}^{n\times c}$ (where $n$ is the number of samples and $c$ is the number of classes) and ground truth labels $g \in \mathbb{N}^{n}$, the loss is formulated as:
+\begin{equation}
+L(p, g) =
+\begin{cases}
+-\frac{1}{n}\sum_{i=1}^{n}\sum_{j=1}^{c} y_{i,j}\log(\mathrm{softmax}(p_{i,j})) & \text{with LS}\\[4pt]
+\mathrm{CrossEntropy}(p, g) & \text{without LS}
+\end{cases}
+\end{equation}
+where $y$ represents the smoothed target distribution:
+\begin{equation}
+y_{i,j} =
+\begin{cases}
+1 - \alpha + \dfrac{\alpha}{c-1} & \text{if } j = g_i\\[6pt]
+\dfrac{\alpha}{c-1} & \text{if } j \neq g_i
+\end{cases}
+\end{equation}
+with $\alpha = 0.2$ being our label smoothing factor. This technique distributes a small probability mass ($\alpha$) uniformly across all non-target classes, making the model less confident about its predictions and thereby improving generalization.
+
+For optimization, we employed the AdamW optimizer with an initial learning rate of 0.001 and implemented a cosine decay learning rate schedule. The training process continued for 100 epochs with early stopping based on validation loss to prevent overfitting.
+
+Our implementation also supports class weighting to address potential class imbalance issues, particularly important in our human vs.\ non-human classification task where false positive and human clusters might be unevenly represented in the training data.
+
+\section{Results}
+We present the results of our experiments on both the HeliMOS dataset and our custom human detection dataset. We evaluate the performance in terms of classification accuracy, model size, and inference speed.
+
+\subsection{HeliMOS Dataset Results}
+Fig.~\ref{fig:accuracy} shows the overall accuracy (OA) achieved by different data augmentation strategies on the HeliMOS dataset using the default PointNeXt-S architecture. Key observations from the HeliMOS dataset experiments:
+\begin{itemize}
+\item No augmentation: 47.84\% OA.
+\item Geometric augmentation: 38.63\% OA.
+\item Noise augmentation: 37.15\% OA.
+\item Sampling augmentation: 46.92\% OA.
+\item Combination: 69.07\% OA.
+\end{itemize}
+The combination of all augmentation techniques significantly outperforms individual augmentation strategies, highlighting the importance of diverse data augmentation for point cloud processing.
+
+\subsection{Custom Human Dataset Results}
+Fig.~\ref{fig:accuracy} also shows the overall accuracy (OA) achieved by different architectural variants on our custom human detection dataset. Key observations:
+\begin{itemize}
+\item Default PointNeXt-S: 92.67\% OA.
+\item Encoder Width~$=24$: 93.12\% OA.
+\item Encoder Width~$=16$: 93.73\% OA.
+\item 5 Block Encoder: 93.42\% OA.
+\item 4 Block Encoder: 93.86\% OA.
+\item Set Abstraction Layers~$=1$: 93.98\% OA.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.48\textwidth]{fig10_accuracy.png}
+\caption{Overall Accuracy (OA) for different architectural variants on the custom human detection dataset and HeliMOS dataset.}
+\label{fig:accuracy}
+\end{figure}
+
+Interestingly, the reduced models not only maintain but slightly improve the classification accuracy compared to the default PointNeXt-S architecture. This suggests that the original model may be overparameterized for this specific task, and the reduced variants are better suited for human detection in point clouds.
+
+\subsection{Computational Efficiency}
+Fig.~\ref{fig:runtime} shows the run time (in milliseconds) and model parameters (in millions) for different architectural variants on our custom human detection dataset.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.42\textwidth]{fig11_runtime.png}
+\caption{Run time (ms) and model parameters (M) for different architectural variants on the custom human detection dataset.}
+\label{fig:runtime}
+\end{figure}
+
+\begin{table}[h]
+\caption{Run time and model size for different architectural variants.}
+\label{tab:runtime}
+\centering
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Model & Run Time (ms) & Parameters (M) \\
+\midrule
+Default PointNeXt-S & 2.98 & 1.3638 \\
+Encoder Width~$=24$ & 2.91 & 0.8762 \\
+Encoder Width~$=16$ & 2.83 & 0.5086 \\
+5 Block Encoder & 2.78 & 0.5072 \\
+4 Block Encoder & 2.47 & 0.2591 \\
+Set Abstraction Layers~$=1$ & 2.88 & 1.0140 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The 4 Block Encoder variant achieved the most significant reduction in both run time and model parameters, with only 0.2591M parameters (approximately 19\% of the default model size) and an inference time of 2.47~ms (approximately 17\% faster than the default model). Despite these substantial reductions, it achieved a classification accuracy of 93.86\%, which is higher than the default model.
+
+\subsection{Detailed Classification Results}
+Table~\ref{tab:classacc} shows the class-specific accuracy for the best-performing model (Set Abstraction Layers~$=1$) on the custom human detection dataset. The model performs slightly better on human clusters (94.67\%) than on false positive clusters (93.28\%), which is desirable for applications prioritizing human detection.
+
+\begin{table}[h]
+\caption{Class-specific accuracy for the best-performing model on the custom human detection dataset.}
+\label{tab:classacc}
+\centering
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Class & Accuracy (\%) & Samples \\
+\midrule
+Human & 94.67 & 4{,}614 \\
+False Positive & 93.28 & 2{,}397 \\
+Overall & 93.98 & 7{,}011 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion}
+Our comprehensive ablation studies provide valuable insights into the factors that contribute to performance improvements in point cloud processing networks, particularly for human detection in dynamic environments.
+
+\subsection{Significance of Training Strategies}
+The HeliMOS dataset experiments reveal that data augmentation techniques have a substantial impact on model performance. While individual augmentation strategies sometimes led to decreased performance compared to no augmentation, their combination resulted in a significant improvement ($+21.23\%$ OA). This suggests that diverse augmentation strategies collectively address different aspects of the data distribution, enhancing the model's generalization capability.
+
+The observed performance pattern, where certain individual augmentations perform worse than no augmentation, could be attributed to:
+\begin{itemize}
+\item \textbf{Dataset-specific characteristics:} Certain augmentations may not align well with the natural variations present in the HeliMOS dataset.
+\item \textbf{Augmentation intensity:} Overly aggressive transformations may distort the underlying point cloud structure too significantly.
+\item \textbf{Interaction effects:} Certain augmentations may only be beneficial when applied in conjunction with others.
+\end{itemize}
+These findings highlight the importance of carefully designing and evaluating data augmentation strategies for point cloud processing tasks, rather than applying standard recipes without consideration for the specific task and dataset characteristics.
+
+\subsection{Architectural Efficiency Trade-offs}
+Our experiments on the custom human detection dataset demonstrate that reducing model complexity not only maintains but can sometimes improve performance. This counterintuitive result can be explained by several factors:
+\begin{itemize}
+\item \textbf{Overfitting reduction:} Smaller models with fewer parameters are less prone to overfitting, which is particularly beneficial for specialized tasks with limited data.
+\item \textbf{Task-specific optimization:} The human detection task may require less representational capacity than general point cloud processing tasks, making smaller models more appropriate.
+\item \textbf{Regularization effect:} Parameter reduction acts as an implicit form of regularization, forcing the model to learn more generalizable features.
+\end{itemize}
+The 4 Block Encoder variant achieved the most impressive efficiency gains, reducing the parameter count by 81\% while still improving accuracy by 1.19\% compared to the default model. This demonstrates that substantial efficiency improvements can be achieved without sacrificing performance through careful architectural design.
+
+\subsection{Practical Implications}
+The success of our TinyPointNeXt variants has significant practical implications for real-world applications:
+\begin{itemize}
+\item \textbf{Mobile and embedded deployment:} The reduced model size and inference time make TinyPointNeXt suitable for deployment on resource-constrained platforms such as mobile robots, drones, and autonomous vehicles.
+\item \textbf{Real-time processing:} The faster inference time enables real-time human detection in dynamic environments, which is crucial for safety-critical applications.
+\item \textbf{Energy efficiency:} Smaller models consume less energy, extending the battery life of mobile platforms.
+\item \textbf{Cost-effective scaling:} The efficiency gains enable deployment on more affordable hardware, reducing the overall system cost.
+\end{itemize}
+Our findings challenge the conventional wisdom that more complex models are always better, suggesting that for specialized tasks like human detection in point clouds, thoughtfully designed smaller models can achieve superior performance while being more computationally efficient.
+
+\section{Future Directions}
+Based on our findings, we identify several promising directions for future research:
+\begin{itemize}
+\item \textbf{Transfer learning exploration:} Investigating whether the improved training strategies and architectural modifications transfer effectively to other point cloud tasks, such as 3D object detection, point cloud completion, and registration.
+\item \textbf{Classification of different objects:} Extending TinyPointNeXt to classify multiple object categories beyond humans, such as vehicles, cyclists, and other dynamic objects in urban environments.
+\item \textbf{Temporal modeling:} Incorporating temporal information across sequential point cloud frames to improve robustness in tracking and behavior prediction.
+\item \textbf{Hardware-aware optimizations:} Further tailoring the model architecture for specific hardware platforms like GPUs, TPUs, or custom accelerators.
+\item \textbf{Dynamic scaling:} Developing approaches that adaptively adjust model capacity based on input characteristics, potentially improving both performance and efficiency.
+\end{itemize}
+These directions offer promising avenues for building upon our findings and further advancing the field of point cloud processing, with particular emphasis on practical applications like human detection in dynamic environments.
+
+\section{Conclusion}
+In this work, we conducted a systematic study of training strategies and model scaling for point cloud processing networks, with a focus on revisiting and enhancing the PointNeXt architecture. Our findings challenge the prevailing emphasis on architectural complexity by demonstrating that a substantial portion of the performance gap between PointNet++ and recent state-of-the-art methods can be bridged through improved training procedures and strategic architectural modifications.
+
+We introduced TinyPointNeXt, a specialized variant of PointNeXt optimized for human detection in point clouds. Through extensive experimentation on the HeliMOS dataset and our custom human detection dataset, we demonstrated that TinyPointNeXt achieves state-of-the-art performance while substantially reducing model size and inference time. Specifically, our 4 Block Encoder variant achieves 93.86\% accuracy on our human detection dataset while using only 0.2591M parameters (19\% of the default model size) and having an inference time of 2.47~ms (17\% faster than the default model).
+
+Our ablation studies provide valuable insights into the contributions of individual components:
+\begin{itemize}
+\item Combined data augmentation techniques significantly improve performance on the HeliMOS dataset, achieving 69.07\% overall accuracy.
+\item Reducing model width, depth, and internal complexity can maintain or even improve performance while drastically reducing computational requirements.
+\item The best-performing model (Set Abstraction Layers~$=1$) achieves 93.98\% accuracy on our custom human detection dataset, demonstrating the effectiveness of our approach.
+\end{itemize}
+These findings establish stronger baselines and design principles for the field, emphasizing the importance of training strategies and efficient scaling approaches in developing high-performance point cloud processing networks. The success of our relatively simple architecture suggests that future research in this domain should consider both training procedures and architectural design holistically, potentially leading to more efficient and effective solutions for 3D understanding tasks, particularly in resource-constrained application scenarios.
+
+\section*{Code and Resources}
+We provide the following resources to facilitate reproducibility and further research:
+\begin{itemize}
+\item \textbf{GitHub Repository:} repository of a teammate (link removed)
+\item \textbf{W\&B (HeliMOS):} project log (link removed)
+\item \textbf{W\&B (Custom Human):} project log (link removed)
+\item \textbf{Pre-trained Models:} Available in the GitHub repository.
+\end{itemize}
+
+\section*{Team Contributions}
+\begin{itemize}
+\item \textbf{Rohan Singh:} Project conceptualization, model architecture design, implementation of TinyPointNeXt variants, experimental design, and manuscript preparation.
+\item \textbf{Teammate:} Data collection and processing, implementation of data augmentation techniques, model training and evaluation, ablation studies, and visualization.
+\item \textbf{Teammate:} Pipeline integration, experimental setup, performance optimization, comparison with baseline methods, and manuscript preparation.
+\end{itemize}
+
+\section*{Acknowledgements}
+We would like to thank the teaching staff of 11-785 at Carnegie Mellon University for their guidance and feedback throughout this project. We are also grateful to the authors of the original PointNeXt paper for their open-source implementation, which provided valuable insights and a foundation for our work.
+
+\begin{thebibliography}{00}
+\bibitem{b1} C. R. Qi, H. Su, K. Mo, and L. J. Guibas, ``PointNet: Deep learning on point sets for 3D classification and segmentation,'' in \emph{Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2017.
+\bibitem{b2} C. R. Qi, L. Yi, H. Su, and L. J. Guibas, ``PointNet++: Deep hierarchical feature learning on point sets in a metric space,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2017.
+\bibitem{b3} Y. Wang, Y. Sun, Z. Liu, S. E. Sarma, M. M. Bronstein, and J. M. Solomon, ``Dynamic graph CNN for learning on point clouds,'' \emph{ACM Trans. Graph. (TOG)}, 2019.
+\bibitem{b4} G. Li, M. Muller, A. Thabet, and B. Ghanem, ``DeepGCNs: Can GCNs go as deep as CNNs?'' in \emph{Proc. IEEE/CVF Int. Conf. Comput. Vis. (ICCV)}, pp. 9267--9276, 2019.
+\bibitem{b5} Y. Li, R. Bu, M. Sun, W. Wu, X. Di, and B. Chen, ``PointCNN: Convolution on X-transformed points,'' \emph{Adv. Neural Inf. Process. Syst. (NeurIPS)}, vol. 31, 2018.
+\bibitem{b6} H. Thomas, C. R. Qi, J.-E. Deschaud, B. Marcotegui, F. Goulette, and L. J. Guibas, ``KPConv: Flexible and deformable convolution for point clouds,'' in \emph{Proc. IEEE/CVF Int. Conf. Comput. Vis. (ICCV)}, 2019.
+\bibitem{b7} H. Zhao, L. Jiang, J. Jia, P. H. Torr, and V. Koltun, ``Point transformer,'' in \emph{Proc. IEEE/CVF Int. Conf. Comput. Vis. (ICCV)}, pp. 16259--16268, 2021.
+\bibitem{b8} X. Lai, J. Liu, L. Jiang, L. Wang, H. Zhao, S. Liu, X. Qi, and J. Jia, ``Stratified transformer for 3D point cloud segmentation,'' in \emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2022.
+\bibitem{b9} A. Goyal, H. Law, B. Liu, A. Newell, and J. Deng, ``Revisiting point cloud shape classification with a simple and effective baseline,'' in \emph{Proc. Int. Conf. Mach. Learn. (ICML)}, pp. 3809--3820, PMLR, 2021.
+\bibitem{b10} M. Tan and Q. V. Le, ``EfficientNet: Rethinking model scaling for convolutional neural networks,'' in \emph{Proc. Int. Conf. Mach. Learn. (ICML)}, vol. 97, pp. 6105--6114, PMLR, 2019.
+\bibitem{b11} Z. Liu, H. Mao, C.-Y. Wu, C. Feichtenhofer, T. Darrell, and S. Xie, ``A ConvNet for the 2020s,'' in \emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2022.
+\bibitem{b12} G. Qian, Y. Li, H. Peng, J. Mai, H. A. A. K. Hammoud, M. Elhoseiny, and B. Ghanem, ``PointNeXt: Revisiting PointNet++ with improved training and scaling strategies,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2022.
+\bibitem{b13} C. R. Qi, W. Liu, C. Wu, H. Su, and L. J. Guibas, ``Frustum PointNets for 3D object detection from RGB-D data,'' in \emph{Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR)}, pp. 918--927, 2018.
+\bibitem{b14} L. Schmid, O. Andersson, A. Sulser, P. Pfreundschuh, and R. Siegwart, ``Dynablox: Real-time detection of diverse dynamic objects in complex environments,'' \emph{IEEE Robot. Autom. Lett. (RA-L)}, vol. 8, no. 10, pp. 6259--6266, Oct. 2023.
+\bibitem{b15} H. Lim, S. Jang, B. Mersch, J. Behley, H. Myung, and C. Stachniss, ``HeLiMOS: A dataset for moving object segmentation in 3D point clouds from heterogeneous LiDAR sensors,'' \emph{arXiv preprint arXiv:2408.06328}, 2024.
+\end{thebibliography}
+
+\end{document}

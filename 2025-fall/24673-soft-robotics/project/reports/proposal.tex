@@ -1,0 +1,173 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\graphicspath{{figures/}{./}}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\begin{document}
+
+\title{MOGO: Modular Soft Robotic Systems for Reconfigurable Assembly and Adaptive Task-Specific Morphologies}
+
+\author{
+\IEEEauthorblockN{Rohan Singh}
+\IEEEauthorblockA{\textit{ME, CMU}\\
+Pittsburgh, PA, USA}
+
+\and
+\IEEEauthorblockN{Teammate A}
+\IEEEauthorblockA{Pittsburgh, PA, USA}
+
+\and
+\IEEEauthorblockN{Teammate C}
+\IEEEauthorblockA{Pittsburgh, PA, USA}
+
+\and
+\IEEEauthorblockN{Teammate B}
+\IEEEauthorblockA{Pittsburgh, PA, USA}
+}
+
+\maketitle
+
+\begin{abstract}
+This proposal presents a novel framework for modular soft robotic systems called MOGO that enables dynamic reconfiguration through free assembly mechanisms. The research addresses the fundamental challenge of creating adaptive robotic systems that can autonomously modify their morphology to optimize performance for diverse tasks. We propose investigating multiple coupling mechanisms including magnetic, mechanical snap-fit, and pneumatic connections integrated with actuated soft modules to achieve seamless inter-module connectivity and communication. The primary research question examines how standardized, modular soft robotic architectures can achieve task-specific optimization through accessible assembly while maintaining structural integrity and coordinated control across industry, education, and public applications.
+\end{abstract}
+
+% \begin{IEEEkeywords}
+% Soft robots, f, a
+% \end{IEEEkeywords}
+
+\section{Introduction}
+Soft robotics has grown rapidly over the past decade as researchers seek safer, more adaptive, and more versatile alternatives to rigid machines \cite{b1}. By leveraging compliant materials, pneumatic actuation, and bio-inspired morphologies, soft robots have shown unique capabilities in handling delicate objects, conforming to unstructured environments, and interacting more safely with humans. These advances have opened promising applications in domains such as industrial automation, medical rehabilitation, and human–robot interaction. 
+
+However, most existing soft robotic systems are highly specialized: they are designed for narrow tasks, require custom fabrication, and lack interoperability across projects \cite{b1}. As a result, creating new designs often demands significant expertise in materials, actuation, and control, and the resulting devices are difficult to scale, modify, or reuse. Unlike rigid robotics—where standardized interfaces, modular components, and plug-and-play ecosystems have accelerated progress—soft robotics remains fragmented, with limited frameworks for reconfiguration or widespread adoption\cite{b9}. This gap between potential and accessibility motivates the development of standardized, modular systems that can support both expert innovation and broader public engagement.
+
+This paper addresses these limitations by exploring the design of a \textbf{standardized, modular soft robotic system} that supports easy assembly, reconfiguration, and coupling through multiple connection mechanisms. Our central research question is: \textit{How can we design and implement a modular soft robotic platform that balances adaptability, robustness, and accessibility, enabling diverse users to create task-specific morphologies?} To answer this, we investigate how different coupling strategies—magnetic, snap-fit, pneumatic, and others—can provide reliable, user-friendly connections, and how standardized interfaces can maintain flexibility for both industrial and everyday applications.
+
+The significance of this research spans multiple domains. In industry, modular soft robots could provide safer and more versatile alternatives to rigid automation, for example in food processing or pharmaceutical manufacturing where delicate handling is critical. Standardization would also enhance scalability, simplify maintenance, and reduce costs, making soft robotics more practical for widespread adoption. In education, safe and approachable modular kits could lower technical barriers and offer hands-on platforms for learning mechanics, control, and material science, thereby fostering creativity and interdisciplinary collaboration. In the public sphere, reconfigurable soft robotic systems could support home assistance, caregiving, and interactive entertainment, with customization extending both functionality and lifespan to adapt to evolving user needs.
+
+By developing a platform that unites modularity, standardization, and accessibility, this work lays the foundation for a new generation of soft robotic systems. These systems are not only adaptable to diverse tasks but also approachable by a wide range of stakeholders, enabling faster innovation cycles, safer human–robot interaction, and broader societal integration of soft robotics.
+
+
+\section{System Design}
+The proposed platform is structured as a modular soft robotic system that addresses the gap between highly specialized prototypes and the need for reconfigurable, accessible systems. Its design is guided by three goals: (1) enabling reliable and user-friendly inter-module connections, (2) defining a standardized architecture that can host diverse actuation and sensing strategies, and (3) ensuring accessibility through physical assembly interfaces suitable for users across expertise levels.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.3\textwidth]{1.png}
+\caption{Overview of modular pneumatic actuators and their configurations.\cite{b3} (a) Single modular unit used in robot configuration. (b) 3D model of modular unit with dimension units showing the size. (c) 3D model demonstrating four modular units attached to one another utilizing the side and end magnets. The three types of inter-unit connections are indicated.}
+\label{fig:fig1}
+\end{figure}
+
+
+\subsection{Multi-Modal Coupling Interface Design}
+Reliable inter-module connection is critical for any modular robotic system, yet existing approaches remain limited. Magnetic couplings\cite{b3} simplify alignment and enable snap-on assembly, making them attractive for rapid reconfiguration. However, their load capacity is often insufficient for demanding tasks. By contrast, mechanical latches and snap-fit connectors\cite{b2} provide strong, repeatable connections, but they typically increase assembly effort and reduce flexibility.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.25\textwidth]{3.png}
+\caption{Demonstration of Snap-fit. \cite{b2}}
+\label{fig:fig3}
+\end{figure}
+
+To balance these trade-offs, we propose a hybrid coupling interface that combines complementary mechanisms. Permanent magnets guide alignment and allow user-friendly attachment, while mechanical latches reinforce connections for load-bearing reliability. For modules that share resources such as fluids, pressure, power, or signals, the interface also incorporates quick-connect ports and embedded electrical contacts, enabling fast reconfiguration without manual wiring.
+
+The interface is designed for cross-compatibility, such that modules from different fabrication batches can connect without redesign. Evaluation will characterize assembly effort, connection strength, and repeatability, directly comparing the hybrid approach to single-mode couplings in terms of both usability and structural robustness.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.3\textwidth]{2.png}
+\caption{Fiber-embedded soft actuators. \cite{b7}}
+\label{fig:fig2}
+\end{figure}
+
+\subsection{Standardized Soft Module Architecture}
+The second component is the definition of universal module categories that cover fundamental motion and interaction needs. We structure the design space around three archetypes:
+\begin{itemize}
+    \item Linear actuation modules: for extension/contraction and translational force generation.
+    \item Deformation modules: for bending, twisting, or compliance in joints and connectors.
+    \item Interaction modules: for grasping, anchoring, or applying forces to external objects.
+\end{itemize}
+
+At this stage, the system does not commit to a single actuation principle. Instead, we will compare candidate actuation strategies—such as pneumatic, fluidic, and magnetic-field-driven methods—in terms of their suitability for modularity, reconfiguration, and accessibility. Material selection and integration of minimal sensing (e.g., pressure or strain) will be guided by requirements for safety, durability, and affordability across industrial, educational, and public settings.
+
+
+
+\subsection{User-Centered Assembly Principles}
+Unlike rigid modular robots, soft robotic systems must account for compliance and deformation during assembly. The proposed design emphasizes intuitive physical interfaces that minimize training requirements. Magnets provide self-guided positioning, while latches or snaps confirm successful attachment and ensure mechanical stability.
+
+The goal is to enable non-expert users to assemble functional configurations without specialized tools or extensive background knowledge. Early validation will focus on hardware-level accessibility: how quickly and reliably users can build and reconfigure modules into simple morphologies. Operation will rely on straightforward actuation inputs (e.g., pressure supply or voltage control), rather than requiring advanced programming or software-guided interfaces.
+
+\subsection{Scope and Limitations}
+This research focuses on establishing principles for modularity and coupling in soft robotics. Demonstrations are limited to assemblies of two to six modules, sufficient to test reconfiguration strategies while maintaining tractable evaluation. The emphasis is on quasi-static and moderate-speed tasks that balance safety and functional validation. Actuation technologies are kept open-ended, with initial exploration of pneumatic and fluidic systems given their prevalence, but provisions for extension to electrostatic, hydrogel, or magnetic actuation.
+
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.4\textwidth]{merit_1.png}
+\caption{Connection Reliability Over Use Cycles}
+\label{fig:fig2}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.4\textwidth]{merit_2.png}
+\caption{Assembly Accessibility Index (AAI)}
+\label{fig:fig2}
+\end{figure}
+
+
+\subsection{Figure of Merit}
+
+To evaluate the proposed platform, we define a set of quantitative figures of merit that capture both accessibility and technical performance. The primary metric is the Assembly Accessibility Index (AAI),  
+
+\begin{equation}
+    \mathrm{AAI} = \frac{\text{Assembly Success Rate} \times \text{Assembly Speed}}{\text{User Training Time} \times \text{Technical Complexity}} ,
+\end{equation}
+
+with a target of $\mathrm{AAI} \geq 0.75$ across novice and expert users, measured through controlled timed assembly tasks.  
+
+Additional benchmarks include:  
+\begin{itemize}
+    \item Connection reliability: $\geq 90\%$ successful engagements over 100 assembly--disassembly cycles.  
+    \item Load capacity: $\geq 10\ \mathrm{N}$ axial and $\geq 5\ \mathrm{N}$ lateral forces sustained by module couplings.  
+    \item Assembly time: non-expert users can assemble three modules within ten minutes.  
+    \item Actuation performance: $\geq 80\%$ of theoretical deformation at baseline input (e.g., $0.5$ bar for pneumatic modules).  
+    \item Cross-domain compatibility: successful demonstrations in at least three application contexts (e.g., laboratory, educational, and public use).  
+\end{itemize}
+
+These metrics ensure evaluation reflects both the technical robustness and the practical accessibility of modular soft robotics, moving beyond isolated prototypes toward scalable and user-centered applications.  
+
+
+
+
+\begin{thebibliography}{00}
+
+\bibitem{b1} Yasa, Oncay, et al. "An overview of soft robotics." Annual Review of Control, Robotics, and Autonomous Systems 6.1 (2023): 1-29.\\
+
+\bibitem{b2} Cui, Zhitong, et al. "MiuraKit: A Modular Hands-On Construction Kit For Pneumatic Shape-Changing And Robotic Interfaces." Proceedings of the 2023 ACM Designing Interactive Systems Conference. 2023.\\
+
+\bibitem{b3} C. Zhang, P. Zhu, Y. Lin, Z. Jiao, and J. Zou, “Modular Soft Robotics: Modular Units, Connection Mechanisms, and Applications,” Advanced Intelligent Systems, vol. 2, no. 6, p. 1900166, Apr. 2020, doi: https://doi.org/10.1002/aisy.201900166.\\
+
+\bibitem{b4} F. Renda, M. Giorelli, M. Calisti, M. Cianchetti, and C. Laschi, “Dynamic Model of a Multibending Soft Robot Arm Driven by Cables,” IEEE Transactions on Robotics, vol. 30, no. 5, pp. 1109–1122, Oct. 2014, doi: https://doi.org/10.1109/tro.2014.2325992.\\
+
+\bibitem{b5} M. Cianchetti et al., “Soft Robotics Technologies to Address Shortcomings in Today’s Minimally Invasive Surgery: The STIFF-FLOP Approach,” Soft Robotics, vol. 1, no. 2, pp. 122–131, Jun. 2014, doi: https://doi.org/10.1089/soro.2014.0001.\\
+
+\bibitem{b6} E. Brown et al., “Universal robotic gripper based on the jamming of granular material,” Proceedings of the National Academy of Sciences, vol. 107, no. 44, pp. 18809–18814, Oct. 2010, doi: https://doi.org/10.1073/pnas.1003250107.\\
+
+\bibitem{b7} A. Koike, M. Wehner, and B. Mutlu, “Sprout: Designing Expressivity for Robots Using Fiber-Embedded Actuator,” Proceedings of the 2024 ACM/IEEE International Conference on Human-Robot Interaction, vol. 2, pp. 403–412, Mar. 2024, doi: https://doi.org/10.1145/3610977.3634983.\\
+
+\bibitem{b8} J. Knospler, W. Xue, and Mitja Trkov, “Reconfigurable modular soft robots with modulating stiffness and versatile task capabilities,” Smart Materials and Structures, vol. 33, no. 6, pp. 065040–065040, May 2024, doi: https://doi.org/10.1088/1361-665x/ad4d35.\\
+
+\bibitem{b9} M. T. Tolley et al., “A Resilient, Untethered Soft Robot,” Soft Robotics, vol. 1, no. 3, pp. 213–223, Sep. 2014, doi: https://doi.org/10.1089/soro.2014.0008.\\
+
+\end{thebibliography}
+\vspace{12pt}
+
+
+\end{document}

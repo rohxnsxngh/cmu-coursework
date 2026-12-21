@@ -1,0 +1,435 @@
+\documentclass[a4paper, landscape]{article}
+\usepackage{tabularx}
+\usepackage{amsmath}
+\input{src/default.tex}
+
+% Global setttings
+\def\subject{18661}
+\def\semester{Midterm}
+\def\author{Rohan Singh}
+\def\cols{4}
+
+
+
+\cheatsheet{
+    \section{MLE/MAP}
+
+    \( \Theta_\text{MLE} = \arg\max_\Theta P(D|\theta)  \)
+
+    \( \Theta_\text{MAP} = \arg\max_\Theta P(\theta|D) = \arg\max_\Theta \frac{P(D|\theta) \cdot P(\theta)}{P(D)} \) 
+
+    \therefore P(D) = \int P(D|\theta) P(D) \, d\theta
+
+    \(\therefore P(\theta | D)_\text{(posterior)}\propto P(D | \theta)_\text{(likelihood)} P(\theta)_\text{(prior)}\)
+
+    If prior is of uniform distribution the MAP estimation reduces to MLE.
+
+    \(
+    p(t) =
+    \begin{cases} 
+    \lambda e^{-\lambda t}, & \text{if } t \geq 0 \\
+    0, & \text{if } t < 0 
+    \end{cases}
+    \)
+
+    \(\log p(t_1, \ldots, t_n) &= \log \prod_{i} p(t_i) = \sum_{i} \log p(t_i) \\
+    &= \sum_{i} \log \left( \lambda e^{-\lambda t_i} \right) = \sum_{i} \left( \log \lambda - \lambda t_i \right) \\
+    &= n \log \lambda - \lambda \sum_{i} t_i \)
+
+    \vspace{0.25cm}
+
+    MAP to estimate the rate parameter. The probability density function of \(\text{Gamma}(\alpha, \beta)\) is given by:
+
+    \(
+    P(\lambda; \alpha, \beta) = c \lambda^{\alpha - 1} e^{-\beta \lambda}
+    \)
+
+    \( \log p(\lambda | t_1, \ldots, t_n) &= \log p(t_1, \ldots, t_n | \lambda) + \log p(\lambda) - \log p(t_1, \ldots, t_n) \\
+    &= n \log \lambda - \lambda \sum t_i + (\alpha - 1) \log \lambda - \lambda \beta + \log c - \log p(t_1, \ldots, t_n) \\
+    &= (n + \alpha - 1) \log \lambda - \lambda \left( \sum t_i + \beta \right) + \log c - \log p(t_1, \ldots, t_n) \)
+
+    \vspace{0.25cm}
+
+    \(
+    \frac{d \log p(\lambda | t_1, \ldots, t_n)}{d\lambda} = 0 \iff \frac{n + \alpha - 1}{\lambda} - \left( \sum_{i} t_i + \beta \right) = 0
+    \)
+
+    \(
+    \iff \hat{\lambda} = \frac{n + \alpha - 1}{\sum_{i} t_i + \beta}
+    \)
+
+
+    % end a column like this
+    \columnbreak
+
+    \section{Linear Regression}
+    \subsection{Residual Sum of Squares}
+    
+    \(RSS(\tilde{w}) = \sum_{n} [y_n - f(x_n)]^2 = \sum_{n} [y_n - (w_0 + w_1 x_n)]^2 \)
+
+    One-dimensional (Uni-variate Solution)
+
+    \(\frac{\partial RSS(\tilde{w})}{\partial w_0} = 0 \implies -2 \sum_{n} [y_n - (w_0 + w_1 x_n)] = 0\)
+    
+    \(\frac{\partial RSS(\tilde{w})}{\partial w_1} = 0 \implies -2 \sum_{n} [y_n - (w_0 + w_1 x_n)] x_n = 0\)
+
+    
+    Simplify these expressions to get the "Normal Equations":
+    
+    \(\sum y_n = Nw_0 + w_1 \sum x_n\)
+    
+    \(\sum x_n y_n = w_0 \sum x_n + w_1 \sum x_n^2\)
+    
+    Solving the system, we obtain the least squares coefficient estimates:
+    
+    \(w_1 = \frac{\sum (x_n - \bar{x})(y_n - \bar{y})}{\sum (x_i - \bar{x})^2}, w_0 = \bar{y} - w_1 \bar{x} \)
+
+    \subsection{Least-mean-squares (LMS) Solution}
+
+    \(
+    \tilde{w}_{\text{LMS}} = \left( \tilde{X}^\top \tilde{X} \right)^{-1} \tilde{X}^\top y
+    \)
+
+    LMS is impractical for very large D or N. The goal is to find the \(w_0^*\) and \(w_1^*\) that minimmize the RSS for the uni-variate solution when D = 1.
+
+    \(O(ND^2) + O(D^3)\)
+
+    \subsection{Batch Gradient Descent}
+    
+    O(ND) for each iteration.
+    
+    if GD converges it will converge to the same solution as using matrix inversion.
+
+    large \(\eta\) = faster convergence, too large \(\eta\) makes GD unstables, same goes for SGD.
+
+    BGD computes the exact gradient
+    
+
+    \subsection{Stochastic Gradient Descent}
+
+    O(D) for each iteration.
+
+    SGD reduces per iteration complexity, but it is noisier and can take longer to converge.
+
+    SGD approximates the gradient with a single data point.
+
+    \subsection{Ridge Regression}
+
+    \(
+    {w}_{\text{LMS}} = \left( {X}^\top {X} \right)^{-1} {X}^\top y
+    \) if \(X^TX\) is not invertible.
+
+    \(N < D\), not enough data, \(X^TX\) is not full rank
+
+    Columns of X are not linearly independent, e.g., some
+    features are linear functions of other features. In this case, solution is not unique.
+
+    This means that the minimum is a line and not a point, hence Ridge Regression. By adding a regularized term \( \frac{1}{2} \lambda \norm{w}^2_2\) we yield a unique minimum solution and avoid instability from matrix inversion. This also helps avoid over-fitting.
+
+    Introducing non-linear features decreases the bias of the learned model, but may increase the variance.
+    
+    Gaussian priors lead to ridge regression.
+
+
+    \columnbreak
+
+
+    \section{Bias/variance Trade-Off}
+
+    \subsection{Overfitting}
+    Ridge regression is just regularized linear regression. As \(\lambda\) increases the model becomes simpler. It has higher bias and lower variance. It also forces the magnitude of \textbf{w} to be small
+
+    You cannot tune \( \lambda\) on a training dataset, this will always lead to \(\lambda = 0\) which yields no regularization. \(\lambda\) is a hyper parameter that should be used on a validation dataset.
+
+    Over-fitting can be detected by using a validation dataset. As a model increases in complexity: 
+    
+    - Training error keeps reducing
+    
+    - Validation error may first reduce but eventually increase
+
+    \subsection{Hyperparameter Tuning \&
+Cross-Validation}
+
+λ is thus a hyperparameter. To tune it:
+
+- We can use a validation set or do cross validation.
+
+- Pick the value of λ that yields lowest error on the validation dataset.
+
+Similar idea applies to tuning learning rate η (or any other hyperparameter) as well.
+
+Cross-validation splits the training data into S equal parts. We use each part in turn as a validation dataset and use the others as a training dataset.
+
+when S = N, this is called leave-one-out cross validation
+
+\subsection{Bias-Variance Trade-off}
+
+- \textbf{High Bias:} Model is not rich enough to fit the training dataset and achieve low training loss.
+
+- \textbf{High Variance:} If the training dataset changes slightly, the model changes a lot.
+
+- Regularization helps find a middle ground.
+
+\textbf{How can we reduce the variance?}
+
+- Use a lot of data (ie, increase the size of D)
+
+- Use a simple h(·) so that hD(x) does not vary much across different training datasets. An extreme example is h(x) = const.
+
+\textbf{How can we reduce the bias?}
+
+- It can be reduced by using more complex models. We shall choose h(·) to be as flexible as possible: the better h(·) approximates Ey [y|x], the smaller the bias. However, this will increase the variance term.
+
+- note: noise cannot be reduced.
+
+Increasing \(\lambda\) leads to increased margins, less overfitting, high bias, low variance
+
+Decreasing \(\lambda\) leads to decreased margins, more overfitting, low bias, high variance
+
+
+    
+
+    % end a column like this
+    \columnbreak
+
+    \section{Logistic Regression \& Naive Bayes}
+    Naive Bayes is a generative model and Logistic Regression is a discriminative model.
+
+    \subsection{Naive Bayes}
+
+    The Naive Bayes classifier is called "naive" because it assumes that all input variables are independent. Naive Bayes is generally considered a high-bias, low-variance algorithm.
+
+    \(
+    P(X = x, Y = c) = P(Y = c) P(X = x \mid Y = c)
+    = P(Y = c) \prod_{k=1}^{K} P(\text{word}_k \mid Y = c)^{x_k}
+    \)
+
+    In a generative classifier, we model the class-conditional densities \( P(Y \mid X = x) \) explicitly. In other words:
+
+    \(P(Y = 1 \mid X = x) = \)
+    
+    \(
+     = \frac{P(X = x \mid Y = 1) P(Y = 1)}{P(X = x \mid Y = 1) P(Y = 1) + P(X = x \mid Y = 0) P(Y = 0)}
+    \)
+
+    % \(
+    % \begin{array}{|c|c|c|c|}
+    % \hline
+    % X_1 & X_2 & X_3 & Y \\
+    % \hline
+    % 1 & 0 & 1 & 0 \\
+    % 0 & 0 & 1 & 0 \\
+    % 1 & 1 & 0 & 0 \\
+    % 0 & 0 & 0 & 1 \\
+    % 1 & 1 & 1 & 1 \\
+    % 1 & 0 & 0 & 1 \\
+    % \hline
+    % \end{array}
+    % \)
+
+
+
+
+    \subsection{Logistic Regression}
+
+    \(
+        \sigma(a) = \frac{1}{1 + e^{-a}}
+    \)
+
+    where
+
+    \(
+    a = w^\top x
+    \)
+
+    Bounded between 0 and 1 $\rightarrow$ thus, interpretable as probability.
+    
+    Monotonically increasing $\rightarrow$ thus, usable to derive classification rules
+
+    Probability of a Single Training Sample \((x_n, y_n)\)
+
+    \(
+    p(y_n \mid x_n; w) =
+    \begin{cases} 
+    \sigma(w^\top x_n) & \text{if } y_n = 1 \\ 
+    1 - \sigma(w^\top x_n) & \text{otherwise}
+    \end{cases}
+    \)
+    
+    Using the fact that \(y_n\) is either 1 or 0:
+    
+    \(
+    p(y_n \mid x_n; w) = \sigma(w^\top x_n)^{y_n} \left[1 - \sigma(w^\top x_n)\right]^{1 - y_n}
+    \)
+
+    Naive Bayes models the joint distribution: \(P(X, Y) = P(Y)P(X \mid Y)\)
+
+    Logistic regression models the conditional distribution: \(P(Y \mid X)\)
+    
+    Naive Bayes assumes conditional independence of features and multiple occurrences.
+    
+    Logistic Regression implicitly captures correlations when training weights.
+
+    Minimizing cross-entropy error (negative log-likelihood) must rely on iterative solvers since there is no closed form solution.
+
+    % SECOND PAGE
+    \newpage
+    
+    \section{SVM}
+
+     \textbf{One-versus-All:} \(C\) classifiers.
+     
+    \textbf{One-versus-One:} \(\frac{C(C - 1)}{2}\) classifiers – bad if \(C\) is large.
+
+     \textbf{One-versus-All:} Imbalance in the number of positive and negative samples can cause bias in each trained classifier.
+     
+     \textbf{One-versus-One:} Each classifier trained on a small subset of data (only data in two classes), which can result in high variance.
+
+     Multinomial model reduces to binary logistic regression when C = 2.
+
+     SVM is an alternative to Logistic Regression and Naive Bayes. Logistic regression and naive Bayes train over the whole dataset which can require a lot of memory in high-dimensional settings.
+
+     Recall the constraints \(y_n[w^\top x_n + b] \geq 1 - \xi_n\). These define three types of support vectors:
+     
+    - \(\xi_n = 0\): The point is on the margin.
+    
+    - \(0 < \xi_n \leq 1\): On the correct side, but inside the margin.
+    
+    - \(\xi_n > 1\): On the wrong side of the boundary.
+
+    Points that are not support vectors (on the correct side, but outside the margin) also have \(\xi_n = 0\).
+
+    C = \(\infty\) corresponds to the hard-margin SVM. Due to the flexibility in C, SVM is also less sensitive to outliers.
+
+    Due to the fast-growing loss, outliers can throw off the optimal decision boundary. Alternative: Hinge Loss Function. Analogous to regularized least squares or logistic regression, as we balance between two terms (the loss and the regularizer).
+
+    Increasing C leads to smaller margins, increases weight on slack terms, reduces the weight on regularization term (Low Bias, High Variance)
+
+    Decreasing C ignores outliers, larger margins, (High Bias, Low variance)
+
+    if C = 0, the objective function will be 0, the optimal solution for w = 0. The objective function can be \(-\infty\) so C can be less than 0.
+
+    \subsection{Dual formulation of SVM}
+
+    There are \(N\) dual variables \(\alpha_n\), one for each data point.
+
+    Independent of the size \(d\) of \(x\): SVM scales better for high-dimensional features.
+    
+    May seem like a lot of optimization variables when \(N\) is large, but many of the \(\alpha_n\)'s become zero. \(\alpha_n\) is non-zero only if the \(n\)th point is a support vector.
+
+    \subsection{Kernel SVM}
+
+    We do not need to know the exact form of \(\varphi(x)\), which lets us define much more flexible nonlinearities.
+
+    Dot product with positive-definite matrix \( Q \):
+    \(
+    k(x_m, x_n) = x_m^\top Q x_n
+    \)
+    
+    Polynomial kernels:
+    \(
+    k(x_m, x_n) = (1 + x_m^\top x_n)^d, \quad d \in \mathbb{Z}^+
+    \)
+
+    \columnbreak
+
+    \section{Nearest Neighbor}
+
+    Originally, Euclidean distance (\( L_2 \)) was used, but alternatives like \( L_1 \) (Manhattan distance) and \( L_\infty \) (maximum difference across dimensions) can also be applied, each influencing the choice of the nearest neighbor.
+
+    Parametric models are often simpler and faster to learn, but can sometimes be a poor fit.
+
+    Nonparametric models are more complex and computationally expensive, but can learn more flexible patterns.
+
+    Nearest neighbors often learns a highly nonlinear decision boundary.But, we need to compare the test data point to every sample in the training dataset, which is computationally expensive which leads to K-Nearest Neighbors.
+
+    When K increases, the decision boundary becomes smoother and less susceptible to outliers. It also decreases the variance of the model and increases bias. However, if K is too large, it can also lead to misclassification as we are taking votes from faraway training points.
+
+    Nearest Neighbors Classification (NNC) is simple to implement and can model complex decision boundaries. However, it is computationally intensive for large datasets (\(O(ND)\)), requires storing all training data, and depends on selecting an appropriate distance measure and \(K\). It also relies on having training data near test points and may struggle with imbalanced classes.
+
+    \columnbreak
+
+    \section{Decision Trees + Boosting}
+
+    Entropy:
+
+    \(
+    H(Y) = - \sum_{i=1}^{K} \Pr(Y = a_i) \log \Pr(Y = a_i)
+    \)
+
+    Given two random variables \( X \) and \( Y \),
+
+    \(
+    H(Y \mid X) = \sum_{k} P(X = a_k) H(Y \mid X = a_k)
+    \)
+    
+    Information Gain:
+    
+    \(
+    I(X; Y) = H(Y) - H(Y \mid X)
+    \)
+
+    Decision trees are advantageous because they are interpretable by humans (if not too large), computationally efficient (for shallow trees), and can handle both numerical and categorical features. They are versatile, being used for both classification and regression tasks. Unlike parametric models, decision trees are nonparametric, with the number of parameters dependent on the training data rather than a fixed parameter vector. Additionally, unlike Nearest Neighbors, decision trees do not require the training data for making predictions.
+
+    Binary decision trees struggle with learning linear boundaries and are prone to overfitting. To avoid overfitting, one can stop growing the tree when data splits are not statistically significant, acquire more training data, remove irrelevant attributes, grow the full tree and then post-prune, or use tree ensembles such as random forests and boosting.
+
+    Shallow trees have low variance but high bias and Deep trees have low bias, but high variance.
+
+    \section{Bagging and Random Forests}
+
+    Bagging and Random Forests: Reduce variance of fully grown trees.
+    
+    Key idea: train multiple trees (with some “random variations”) and classify by majority vote.
+    
+    Bagging: train multiple trees on random subsets of the training data.
+    
+    Random forests: Add more “random variations” by restricting the candidate features at each split, thus reducing the correlation between the trees.
+
+    \section{Boosting}
+    
+    Boosting: Reduce bias of shallow trees (weak classifiers).
+
+    For \( t = 1 \) to \( T \):
+
+    Train a weak classifier \( h_t(x) \) using weights \( w_t(n) \) to minimize the weighted classification error:
+       \(
+       \epsilon_t = \sum_{n} w_t(n) I[y_n \neq h_t(x^n)]
+       \)
+    
+    Compute the contribution of this classifier:
+       \(
+       \beta_t = \frac{1}{2} \log \frac{1 - \epsilon_t}{\epsilon_t}
+       \)
+    
+       (smaller \(\epsilon_t\) means larger \(\beta_t\))
+    
+    Update the weights:
+       \(
+       w_{t+1}(n) \propto w_t(n) e^{-\beta_t y_n h_t(x^n)}
+       \)
+    
+       Normalize such that \(\sum_{n} w_{t+1}(n) = 1\).
+    
+    Output the final classifier:
+    \(
+    h(x) = \text{sign} \left( \sum_{t=1}^{T} \beta_t h_t(x) \right)
+    \)
+
+    % \columnbreak
+
+    \section{Extra}
+
+    Using an L2 regularizer in a least-squares linear regression problem is equivalent to imposing a prior with a Gaussian Distribution.
+
+    Increasing the amount of training data decreases the variance of a model without affecting its bias.
+
+    The kernel function allows solving problems in high-dimensional feature spaces without significantly increasing computation time.
+
+    In the dual formulation of the SVM, features only appear as dot products, which can be represented compactly by kernels.
+
+    If new features are added, the optimal \( ||w_\text{new}||^2\)
+    in the enlarged SVM can be greater than the optimal 
+    \( ||w_\text{old}||^2\)** in the original SVM. This depends on the influence of the new features in defining the margin.
+
+    % \columnbreak
+}

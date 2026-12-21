@@ -1,0 +1,8 @@
+beta: 0.05
+optimizer_name: Adam
+optimizer_config: {lr: 0.001, weight_decay: 1.0e-05}
+lr_scheduler_name: ReduceLROnPlateau
+lr_scheduler_config: {factor: 0.5, patience: 50, min_lr: 1.0e-05}
+running_avg_window: 20
+n_iters: 5000
+batch_size: 64

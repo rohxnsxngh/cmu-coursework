@@ -1,0 +1,5 @@
+n_epochs: 1200
+batch_size: 256
+opt_name: AdamW
+opt_config: {lr: 0.006}
+lr_scheduler_name: null

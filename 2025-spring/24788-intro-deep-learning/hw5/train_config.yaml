@@ -1,0 +1,6 @@
+optimizer_name: AdamW
+optimizer_config: {lr: 0.001, weight_decay: 0.01}
+lr_scheduler_name: ReduceLROnPlateau
+lr_scheduler_config: {mode: min, factor: 0.5, patience: 10, min_lr: 1.0e-06}
+batch_size: 32
+n_epochs: 200

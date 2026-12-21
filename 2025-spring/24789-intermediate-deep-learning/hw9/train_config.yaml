@@ -1,0 +1,9 @@
+optimizer_name: Adam
+optimizer_config:
+  lr: 0.0003
+  betas: !!python/tuple [0.9, 0.999]
+  weight_decay: 1.0e-05
+lr_scheduler_name: CosineAnnealingLR
+lr_scheduler_config: {T_max: 5000, eta_min: 1.0e-05}
+n_iters: 10000
+batch_size: 64

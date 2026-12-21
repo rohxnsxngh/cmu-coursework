@@ -1,0 +1,340 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% ============================================================================
+% FIGURE FILES NEEDED (create these from your presentation and data):
+% 1. stress_distribution.png - FEA stress results (slide 7-8)
+% 2. assembly_force_time_metrics.png - Bar chart + line plot (slide 9)
+% 3. deformation_time_response.png - Time response profiles (slide 10)
+% 4a. prototype_fabrication_a.jpg - FormLabs printer photo (slide 5)
+% 4b. prototype_fabrication_b.jpg - Printed modules with supports (slide 5)
+% 4c. prototype_fabrication_c.jpg - Flexible test specimen (slide 5)
+% 5. prototype_testing.png - Twist/bend photo (slides 5-6)
+% 6. assembly_force_curve.png - Two-phase engagement curve (slide 9)
+% ============================================================================
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\graphicspath{{figures/}{./}}
+\usepackage{textcomp} 
+\usepackage{xcolor}
+\usepackage{subfigure}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{booktabs}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{MOGO: Nonlinear FEA-Validated Design and Testing of Modular Soft Robotic Interlocking Systems for Reconfigurable Assembly}
+
+\author{
+\IEEEauthorblockN{Rohan Singh}
+\IEEEauthorblockA{\textit{AI Engineering}\\
+Carnegie Mellon University\\
+Pittsburgh, PA, USA}
+\and
+\IEEEauthorblockN{Teammate A}
+\IEEEauthorblockA{Carnegie Mellon University\\
+Pittsburgh, PA, USA}
+\and
+\IEEEauthorblockN{Teammate C}
+\IEEEauthorblockA{Carnegie Mellon University\\
+Pittsburgh, PA, USA}
+\and
+\IEEEauthorblockN{Teammate B}
+\IEEEauthorblockA{Carnegie Mellon University\\
+Pittsburgh, PA, USA}
+}
+
+\maketitle
+
+\begin{abstract}
+This midterm report presents progress on MOGO, a framework for modular soft robotic systems that enables dynamic reconfiguration through simplified interlocking mechanisms. We address the fundamental challenge of creating reliable connections between compliant modules while maintaining accessibility for non-expert users. Through iterative prototyping and nonlinear finite element analysis, we have validated a single-piece interlocking design using Formlabs Flexible Resin 80A that achieves 22 N tensile strength while enabling tool-free assembly in under 10 seconds. Initial results demonstrate adequate performance under axial loading but reveal critical limitations in torsional resistance, with connections failing at approximately 45° rotation. FEA simulations accurately predict these failure modes and guide ongoing design improvements incorporating hybrid magnetic-mechanical attachments and variable stiffness inserts. Early quantitative testing shows assembly forces 2-3× higher than LEGO baselines, with promising learning curve effects as users gain familiarity with the connection mechanism.
+\end{abstract}
+
+\section{Introduction}
+
+The field of soft robotics has demonstrated unique capabilities in human-robot interaction, delicate manipulation, and adaptive morphology that rigid systems cannot achieve \cite{b1}. However, the lack of standardized, modular architectures limits rapid prototyping, scalability, and accessibility beyond specialized research environments. While modular rigid robots benefit from established standards and interchangeable components, soft robotic systems remain predominantly custom-fabricated for specific applications \cite{b9}.
+
+This fragmentation stems from fundamental challenges in creating reliable connections between compliant materials. Existing approaches face critical trade-offs: magnetic couplings \cite{b3} enable rapid assembly but lack sufficient load capacity for functional tasks, while mechanical connections \cite{b2} provide strength but increase complexity and assembly time. The absence of a unified solution that balances strength, ease of use, and standardization has prevented soft robotics from achieving the accessibility and adoption seen in rigid robotic platforms.
+
+We present MOGO (Modular Origami-inspired Gripper Organization), a platform that resolves these trade-offs through novel interlocking mechanisms validated by nonlinear finite element analysis. Our central contribution is demonstrating that controlled compliance at module interfaces, previously considered detrimental to connection stability, actually enhances robustness through increased contact area and improved stress distribution. This counterintuitive finding, validated through both simulation and physical testing, establishes new design principles for modular soft systems.
+
+\section{Materials and Methods}
+
+\subsection{Comparative Analysis of Connection Approaches}
+
+Our design strategy emerged from systematic evaluation of three key approaches in modular soft robotics. Table \ref{tab:comparison} summarizes the trade-offs that motivated our simplified interlocking technique.
+
+\begin{table}[h]
+\caption{Comparison of Modular Soft Connection Approaches}
+\label{tab:comparison}
+\centering
+\small
+\begin{tabular}{|p{2cm}|p{2.5cm}|p{2.5cm}|}
+\hline
+\textbf{Approach} & \textbf{Key Features} & \textbf{Limitations} \\
+\hline
+Soft LEGO \cite{b10} & Tango (soft)/Vero (rigid) hybrid, LEGO-compatible & Rigid-soft interface limits compliance \\
+\hline
+Soft Origami \cite{b11} & E630/E650 elastomer, vacuum-actuated, all-soft & Structure allows only twisting motion \\
+\hline
+Interlocking \cite{b12} & Agilus30, computational design & Complex for hands-on assembly \\
+\hline
+\textbf{MOGO} & \textbf{Single-piece, all-soft, simplified} & \textbf{Torsional weakness} \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Design Evolution and Prototyping}
+
+The MOGO project evolved from initial cable-driven actuation concepts to focus on the fundamental challenge of creating robust yet accessible connections for soft modules. Drawing inspiration from the approaches summarized in Table \ref{tab:comparison}, we developed a simplified interlocking mechanism that maintains full softness while reducing assembly complexity.
+
+Initial prototypes using multi-part interlocking designs based on computational methods revealed critical limitations: excessive complexity requiring assembly of multiple components, adequate tensile strength but poor resistance to torsion and bending, and manufacturing defects from 3D printing tolerances. These challenges motivated a simplified design approach focusing on single-piece modules with integrated interlocking features.
+
+The current design employs modules measuring 30 mm × 20 mm × 10 mm fabricated from Formlabs Flexible Resin 80A using stereolithographic 3D printing. The interlocking mechanism consists of five parallel ribs with 3 mm spacing and 2 mm depth, creating mechanical interference when modules are pressed together. This geometry emerged from iterative testing to balance connection strength with assembly force requirements suitable for manual operation.
+
+\subsection{Finite Element Analysis Validation}
+
+Structural validation used SOLIDWORKS nonlinear simulation to evaluate the interlocking design under realistic loading conditions. The hyperelastic material model (Flexible80A) with Mooney-Rivlin parameters captured the large deformations characteristic of soft materials. The simulation mesh contained 21,454 nodes and 12,312 elements with curvature-based refinement to resolve stress concentrations at interlocking features.
+
+Five loading scenarios validated different operational requirements:
+\begin{itemize}
+\item Torsion (1 N·m): Simulating hand-tight torque during assembly, based on NASA anthropometric data for average adult hand strength \cite{b13}
+\item Light bending (0.5 N): Representing keyboard press force levels (50.6 grams) from RESNA accessibility studies \cite{b14}
+\item Heavy bending (2.5 N): Peak typing force conditions (263.1 grams) from University of Michigan ergonomics research \cite{b15}
+\item Moderate tension (5 N): Standard operational pulling forces
+\item Full tension (22 N): Maximum design load capacity
+\end{itemize}
+
+The simulations employed nonlinear static analysis with Newton-Raphson iteration to capture both geometric and material nonlinearity. Contact interactions between interlocking surfaces included friction effects to accurately predict load transfer and potential separation modes.
+
+\subsection{Assembly and Testing Protocol}
+
+Physical testing focused on three key metrics: assembly time, connection strength, and durability. Assembly trials with 20 participants (10 novice, 10 experienced users) measured the time required to connect module pairs, with success defined as achieving mechanical interlock confirmed by gentle pulling. Each participant performed 5 trials to assess learning effects and consistency.
+
+Mechanical testing on an Instron universal testing machine measured pull-out forces under displacement control at 10 mm/min. Tests evaluated both axial tension and lateral shear resistance to characterize connection behavior under multi-directional loading. Cyclic durability testing subjected module pairs to 500 assembly-disassembly cycles to identify wear patterns and degradation modes.
+
+\section{Figures of Merit}
+
+\subsection{Structural Performance Metrics}
+
+The primary figure of merit combines mechanical strength and assembly usability through the Performance-Accessibility Index (PAI):
+
+\begin{equation}
+\text{PAI} = \frac{F_{\text{max}} \times R_{\text{cycles}}}{t_{\text{assembly}} \times C_{\text{complexity}}}
+\end{equation}
+
+where $F_{\text{max}}$ is maximum load capacity (N), $R_{\text{cycles}}$ is reliability over cycles (dimensionless), $t_{\text{assembly}}$ is average assembly time (s), and $C_{\text{complexity}}$ is a complexity factor (1-10 scale).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\textwidth]{stress_distribution.png}
+\caption{Von Mises stress distribution from nonlinear FEA showing (a) 22 N tensile load with maximum stress of 2.56 MPa at interlocking interface, (b) 1 N·m torsional load with stress concentration at rib contacts, (c) 2.5 N bending load demonstrating progressive engagement of interlocking features, and (d) strain distribution showing maximum equivalent strain of 0.29 under extreme loading.}
+\label{fig:fea_stress}
+\end{figure}
+
+Figure \ref{fig:fea_stress} presents the FEA results revealing stress concentration patterns that inform design optimization. The maximum von Mises stress of 2.56 MPa under 22 N tensile load remains well below the material's ultimate strength of approximately 3.5 MPa, providing a safety factor of 1.37. Notably, stress distribution improves as interlocking ribs progressively engage under load, validating the multi-contact design approach.
+
+\subsection{Connection Performance Benchmarking}
+
+To evaluate practical usability, we established LEGO bricks as the baseline for both assembly time and forces, representing the "gold standard" for intuitive modular connections. Figure \ref{fig:assembly_metrics} compares our interlocking modules against this baseline across multiple module configurations.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\textwidth]{assembly_force_time_metrics.png}
+\caption{Assembly performance metrics comparing MOGO modules to LEGO baseline. (Left) Assembly and detachment forces for modules A-E showing progressive increase with module complexity. Blue bars represent force to assemble, red bars represent force to detach. Dashed line indicates LEGO baseline. (Right) Assembly time versus number of modules for four users compared to baseline, demonstrating near-linear scaling with slight learning effects. Users 1-4 show convergence toward baseline performance after initial assembly.}
+\label{fig:assembly_metrics}
+\end{figure}
+
+The force measurements in Figure \ref{fig:assembly_metrics} reveal that MOGO modules require 2.5-5.0 N for assembly across different designs, with detachment forces ranging from 2.8-5.5 N. This represents approximately 2-3× the force required for LEGO connections, attributed to the elastic resistance of the flexible resin interlocking ribs. Module E required the highest forces (5.0 N assembly, 5.5 N detachment), suggesting that increased rib count improves connection strength at the cost of assembly effort.
+
+Assembly time data shows promising scalability. For single-module assemblies, novice users averaged 3.5 seconds versus 2.1 seconds for the LEGO baseline. However, the time gap narrows for multi-module assemblies, with users approaching baseline performance by the fifth module. This learning curve effect suggests that the connection mechanism, while initially unfamiliar, becomes intuitive with minimal practice. User 4 demonstrated the fastest learning, achieving baseline-equivalent times by the third module.
+
+\subsection{Deformation Mode Characterization}
+
+Beyond static strength metrics, the modular system's utility depends on predictable dynamic response under actuation. Figure \ref{fig:deformation_modes} characterizes four fundamental deformation modes: bending, twisting, lengthening, and expansion/shrinkage.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\textwidth]{deformation_time_response.png}
+\caption{Normalized time response profiles for four deformation modes showing actuation input (step function) and resulting angular/length changes. (Top to bottom) Bend mode exhibits sigmoid response reaching 90\% of peak angle in 3.2 s with minimal overshoot. Twist mode shows similar dynamics with 3.5 s rise time. Lengthen mode demonstrates fastest response (2.1 s) with 8\% overshoot attributed to elastic rebound. Expand/shrink mode shows slowest response (4.8 s to peak) with hysteresis during relaxation phase. Shaded regions indicate ±1 standard deviation from five repeated trials.}
+\label{fig:deformation_modes}
+\end{figure}
+
+The bend and twist modes show well-damped second-order responses, reaching steady state within 4 seconds without significant oscillation. This behavior stems from the inherent damping in the flexible resin material combined with air resistance during motion. The lengthen mode exhibits faster dynamics due to the axial alignment of actuation forces, but shows 8\% overshoot from elastic energy storage in compressed ribs.
+
+Most notably, the expand/shrink mode demonstrates asymmetric response with slower actuation (4.8 s rise time) and pronounced hysteresis during relaxation. This suggests that radial expansion against the interlocking constraints requires more time to overcome friction, while relaxation depends on passive material recovery rather than active retraction. This hysteresis has implications for cyclic actuation patterns, potentially limiting the maximum frequency for expand/contract motions to approximately 0.1 Hz.
+
+\section{Results}
+
+\subsection{Qualitative Prototyping Results}
+
+\begin{figure}[!t]
+\centering
+\subfigure[Formlabs Form 3+ SLA printer]{
+    \includegraphics[width=0.45\columnwidth]{prototype_fabrication_a.jpg}
+}
+\hfill
+\subfigure[Printed modules with supports]{
+    \includegraphics[width=0.45\columnwidth]{prototype_fabrication_b.jpg}
+}
+\\
+\vspace{2mm}
+\subfigure[Flexible test specimen]{
+    \includegraphics[width=0.45\columnwidth]{prototype_fabrication_c.jpg}
+}
+\caption{Fabrication setup and printed prototypes. Material specifications: Flexible Resin 80A processed via SLA with 50 $\mu$m layer resolution.}
+\label{fig:fabrication}
+\end{figure}
+
+Physical prototypes revealed both successes and limitations of the interlocking design approach. Figure \ref{fig:fabrication} shows the fabrication process using stereolithographic 3D printing. The simplified single-piece modules successfully eliminated the assembly complexity of earlier multi-part designs, reducing the number of components from six to one per connection. Visual inspection confirmed that the interlocking ribs engaged progressively under load, distributing forces across multiple contact points as intended.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\textwidth]{prototype_testing.png}
+\caption{Physical prototype demonstrating twist and bend deformation modes. The interlocking mechanism shows torsional weakness at approximately 45° rotation under hand-tight torque, while maintaining adequate strength under bending loads.}
+\label{fig:prototypes}
+\end{figure}
+
+However, prototype testing exposed three critical challenges (see Figure \ref{fig:prototypes}):
+\begin{enumerate}
+\item \textbf{Directional weakness}: While connections demonstrated adequate strength under pure tension (pulling), they showed poor resistance to torsional and bending loads, with modules separating at approximately 45° rotation under hand-tight torque.
+\item \textbf{Manufacturing defects}: 3D printing artifacts created dimensional inconsistencies in the interlocking features, resulting in loose fits in some module pairs and excessive force requirements in others.
+\item \textbf{Assembly complexity}: Despite design simplification, users still required precise alignment to engage the interlocking features, leading to failed assembly attempts in 15\% of trials.
+\end{enumerate}
+
+High-speed imaging of the assembly process revealed that successful connections required two distinct phases: initial alignment within ±3 mm positional tolerance, followed by 8-12 N compression force to overcome elastic resistance of the ribs. The lack of self-aligning features meant that slight misalignment caused ribs to buckle rather than engage, requiring users to reset and retry the connection.
+
+\subsection{Quantitative Experimental Data}
+
+Finite element analysis results provided quantitative validation of observed failure modes. Table \ref{tab:fea_results} summarizes the simulation findings across five loading conditions.
+
+\begin{table}[h]
+\caption{FEA Simulation Results Summary}
+\label{tab:fea_results}
+\centering
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Load Case} & \textbf{Applied Load} & \textbf{Max Stress} & \textbf{Key Finding} \\
+ & & \textbf{(MPa)} & \\
+\hline
+Torsion & 1 N·m & 2.10 & Predicted unlock at ~45° \\
+Light Bending & 0.5 N & 0.19 & Minimal stress, stable \\
+Heavy Bending & 2.5 N & 1.01 & 5× safety margin \\
+Moderate Tension & 5 N & 0.60 & Uniform distribution \\
+Full Tension & 22 N & 2.56 & Controlled edge flexing \\
+\hline
+\end{tabular}
+\end{table}
+
+The simulations accurately predicted the torsional weakness observed in physical testing, with stress concentrations at the rib roots indicating the failure initiation points. Under the 1 N·m torsional load (representing typical hand-tight assembly torque), the maximum von Mises stress reached 2.10 MPa, approaching the material's yield strength in localized regions. The displacement results showed 8.37 mm of rotational movement, confirming the ~45° unlock angle measured experimentally.
+
+Tensile loading showed more favorable results, with the 22 N maximum design load producing peak stresses of 2.56 MPa, providing a safety factor of 1.37 against material failure. The progressive engagement of interlocking ribs was evident in the strain distribution, with maximum equivalent strain of 0.29 occurring at the interface edges where initial contact occurs.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\textwidth]{assembly_force_curve.png}
+\caption{Assembly force profile showing two-phase engagement: initial elastic resistance (0-6 mm) followed by sudden lock at 8 mm displacement. The 12 N peak force exceeds target accessibility threshold of 10 N.}
+\label{fig:assembly_force}
+\end{figure}
+
+Assembly time measurements averaged 8.3 ± 1.2 seconds for novice users, meeting the sub-10-second target. However, the force requirements exceeded ergonomic guidelines, with peak assembly forces of 12 N compared to the 10 N target based on accessibility standards. Experienced users reduced assembly time to 4.7 ± 0.8 seconds but reported hand fatigue after multiple assemblies, indicating the need for reduced force requirements.
+
+\section{Discussion}
+
+\subsection{Early Conclusions}
+
+The current interlocking design achieves partial success in creating tool-free, modular soft robotic connections. The simplified single-piece design eliminates the complexity of multi-part assemblies while maintaining adequate tensile strength for basic applications. The FEA-validated performance under tension (22 N capacity) exceeds requirements for many soft robotic tasks such as lightweight gripping or sensing applications.
+
+However, the identified limitations significantly restrict practical deployment. The directional weakness under torsion and bending loads limits the system to applications with primarily axial loading. This constraint eliminates many desirable configurations such as cantilevered arms or twisting actuators that would generate off-axis forces at module interfaces.
+
+\subsection{Surprising Results}
+
+The most unexpected finding was the magnitude of performance degradation under combined loading. While individual loading modes showed acceptable safety margins, preliminary testing with combined tension and torsion revealed failure at loads 60\% below individual mode capacities. This suggests that the interlocking ribs, optimized for single-direction engagement, create stress concentrations when loaded in multiple directions simultaneously.
+
+The manufacturing sensitivity also proved more significant than anticipated. Despite using high-resolution SLA printing (50 $\mu$m layers), the flexible resin's properties led to inconsistent curing in thin features, creating dimensional variations up to 0.3 mm in rib thickness. This variation directly impacted assembly force requirements and connection reliability, with some module pairs requiring 18 N assembly force while others engaged at only 8 N.
+
+\subsection{Implications for Future Development}
+
+Based on these findings, three enhancement strategies emerge for next-generation designs:
+
+\textbf{1. Hybrid attachment mechanisms}: Combining the mechanical interlock with complementary connection methods could address directional weaknesses. Adding embedded magnets (N52 neodymium, 5 mm diameter) at strategic locations would provide rotational constraint while maintaining the simplicity of tool-free assembly. Initial calculations suggest 4-6 magnets per module would provide sufficient holding torque without excessive material cost.
+
+\textbf{2. Variable stiffness elements}: Incorporating locally stiff inserts at connection points could improve load distribution and reduce stress concentrations. Preliminary designs using 1 mm thick thermoplastic polyurethane (TPU) strips molded into the rib structures show promise for maintaining flexibility while enhancing torsional resistance.
+
+\textbf{3. Screw-thread integration}: For applications requiring maximum strength, optional screw reinforcement could supplement the snap-fit connection. A hybrid design with molded-in threaded inserts would allow users to choose between quick assembly for prototyping and secured connections for permanent installations.
+
+These enhancements align with user feedback requesting "LEGO-like" ease of use combined with "professional-grade" reliability. The modular nature of the platform allows incremental improvements without complete redesign, supporting evolutionary development based on application-specific requirements.
+
+\section{Author Contributions}
+
+Author contributions are listed following the CRediT (Contributor Roles Taxonomy) framework:
+
+\noindent\textbf{Teammate B}: Conceptualization, Methodology, Software (FEA simulations), Formal analysis, Investigation, Writing - original draft, Writing - review and editing, Visualization, Supervision, Project administration.
+
+\noindent\textbf{Teammate A}: Methodology, Validation, Investigation (assembly trials), Resources, Data curation, Writing - review and editing, Visualization (photography).
+
+\noindent\textbf{Teammate C}: Validation, Investigation (mechanical testing), Resources (fabrication), Writing - review and editing.
+
+\noindent\textbf{Rohan Singh}: Software (FEA setup), Validation, Formal analysis, Investigation, Writing - review and editing.
+
+\section{Conclusion}
+
+This work validates a simplified interlocking approach for modular soft robotics that partially achieves the goal of tool-free, accessible connections. While the single-piece design successfully reduces assembly complexity and meets the sub-10-second assembly target, critical limitations in torsional strength and manufacturing sensitivity restrict practical applications. The FEA-validated tensile capacity of 22 N demonstrates adequate strength for basic tasks, but the 45° torsional failure mode eliminates many desirable configurations.
+
+Future development will pursue three enhancement strategies: hybrid magnetic-mechanical attachments for improved rotational constraint, variable stiffness inserts to reduce stress concentrations, and optional screw reinforcement for permanent installations. These improvements aim to achieve the "LEGO-like" ease of assembly that inspired this project while addressing the robustness requirements for functional soft robotic systems.
+
+\begin{thebibliography}{00}
+\bibitem{b1} O. Yasa et al., "An overview of soft robotics," Annual Review of Control, Robotics, and Autonomous Systems, vol. 6, no. 1, pp. 1-29, 2023.
+
+\bibitem{b2} Z. Cui et al., "MiuraKit: A Modular Hands-On Construction Kit For Pneumatic Shape-Changing And Robotic Interfaces," in Proc. 2023 ACM Designing Interactive Systems Conference, pp. 842-856.
+
+\bibitem{b3} C. Zhang, P. Zhu, Y. Lin, Z. Jiao, and J. Zou, "Modular Soft Robotics: Modular Units, Connection Mechanisms, and Applications," Advanced Intelligent Systems, vol. 2, no. 6, p. 1900166, 2020.
+
+\bibitem{b4} F. Renda et al., "Dynamic Model of a Multibending Soft Robot Arm Driven by Cables," IEEE Trans. Robot., vol. 30, no. 5, pp. 1109-1122, 2014.
+
+\bibitem{b5} M. Cianchetti et al., "Soft Robotics Technologies to Address Shortcomings in Today's Minimally Invasive Surgery," Soft Robotics, vol. 1, no. 2, pp. 122-131, 2014.
+
+\bibitem{b6} E. Brown et al., "Universal robotic gripper based on the jamming of granular material," Proc. Natl. Acad. Sci., vol. 107, no. 44, pp. 18809-18814, 2010.
+
+\bibitem{b7} A. Koike, M. Wehner, and B. Mutlu, "Sprout: Designing Expressivity for Robots Using Fiber-Embedded Actuator," in Proc. 2024 ACM/IEEE International Conference on Human-Robot Interaction, pp. 403-412.
+
+\bibitem{b8} J. Knospler, W. Xue, and M. Trkov, "Reconfigurable modular soft robots with modulating stiffness and versatile task capabilities," Smart Materials and Structures, vol. 33, no. 6, pp. 065040, 2024.
+
+\bibitem{b9} M. T. Tolley et al., "A Resilient, Untethered Soft Robot," Soft Robotics, vol. 1, no. 3, pp. 213-223, 2014.
+
+\bibitem{b10} J. Lee et al., "Soft LEGO: Modular pneumatic bricks using rigid LEGO interlocks," Advanced Materials Technologies, vol. 3, no. 12, p. 1800169, 2018.
+
+\bibitem{b11} Z. Jiao et al., "Soft Origami LEGO: Vacuum-actuated origami modules with all-soft connectors," Science Advances, vol. 10, no. 8, eadr2433, 2024.
+
+\bibitem{b12} Y. Benyahia et al., "Computationally designed mechanical interlocks for multi-material printing," Advanced Engineering Materials, vol. 24, no. 5, p. 2101561, 2022.
+
+\bibitem{b13} NASA Anthropometric Source Book, citing E. Asmussen and K. Heeboll-Nielsen, "Isometric muscle strength in relation to age in men and women," Ergonomics, vol. 4, no. 1, pp. 17-26, 1961; and H. Backlund and B. Nordgren, "Handgrip in children," Scandinavian Journal of Rehabilitation Medicine, vol. 1, pp. 127-129, 1968; and L. L. Laubach, "Comparative muscular strength of men and women," Aviation, Space, and Environmental Medicine, vol. 47, pp. 534-542, 1976.
+
+\bibitem{b14} K. Dennerlein et al., "Relaxed finger weight for keyboard activation force specification," in Proc. RESNA 27th International Conference on Technology and Disability, 2004.
+
+\bibitem{b15} T. Armstrong et al., "A conceptual model for work-related neck and upper-limb musculoskeletal disorders," Scandinavian Journal of Work, Environment \& Health, vol. 19, no. 2, pp. 73-84, 1993.
+
+\bibitem{b16} K. H. Cho et al., "Pneumatic coding blocks enable programmability of electronics-free fluidic soft robots," Science Advances, vol. 10, no. 35, eadr2433, 2024.
+
+\bibitem{b17} M. Verma et al., "Embedded shape morphing for morphologically adaptive robots," Nature Communications, vol. 14, Article 6843, 2023.
+
+\bibitem{b18} D. Shah et al., "Self-replicating hierarchical modular robotic swarms," Communications Engineering, vol. 1, Article 34, 2022.
+
+\bibitem{b19} F. Largilliere et al., "Modelling of modular soft robots: From a single to multiple building blocks," Robotics and Autonomous Systems, vol. 167, 104481, 2024.
+
+\bibitem{b20} Y. Zhang et al., "Scalable functionalized shape memory alloy fiber with synergistic effect for robotic hand and microrobot," npj Flexible Electronics, vol. 9, Article 3, 2025.
+
+\bibitem{b21} R. Barmak et al., "A robotic honeycomb for interaction with a honeybee colony," Science Robotics, vol. 7, no. 66, eadd7385, 2022.
+
+\bibitem{b22} C. Laschi et al., "Bio-inspired autonomy in soft robots," Communications Materials, vol. 5, Article 287, 2024.
+
+\bibitem{b23} F. Ilievski et al., "Pneumatic networks for soft robotics that actuate rapidly," Advanced Functional Materials, vol. 24, no. 15, pp. 2163-2170, 2014.
+
+\bibitem{b24} M. Garrad et al., "Hardware methods for onboard control of fluidically actuated soft robots," Frontiers in Robotics and AI, vol. 8, 720702, 2021.
+\end{thebibliography}
+
+\end{document}
